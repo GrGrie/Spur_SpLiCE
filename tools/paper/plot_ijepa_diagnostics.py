@@ -312,17 +312,20 @@ def plot_foreground(plt, round2: dict) -> None:
         readout = round2[label]["foreground"]["readout"]
         full = round2[label]["isolation"]["target"]["full/all"]["cb_train"]["worst_group_accuracy"]
         oracle = round2[label]["isolation"]["target"]["full/bird_region"]["cb_train"]["worst_group_accuracy"]
-        for method, style in (("border_contrast", "-"), ("pca", "--"), ("centre", ":")):
+        for method, style, name in (("border_contrast", "-", "border contrast"), ("pca", "--", "first component"),
+                                    ("centre", ":", "centre prior")):
             fractions = sorted(readout[method], key=float)
             axis.plot([100 * float(f) for f in fractions], [readout[method][f]["cb_train"]["worst_group_accuracy"]
                                                             for f in fractions],
-                      linestyle=style, marker="o", markersize=3, color=COLOR[label], label=f"{label}: {method}")
-        axis.axhline(full, color=COLOR[label], linewidth=0.7, alpha=0.5)
-        axis.axhline(oracle, color=COLOR[label], linewidth=0.7, alpha=0.5, linestyle="-.")
+                      linestyle=style, marker="o", markersize=3, color=COLOR[label], label=f"{label}: {name}")
+        axis.axhline(full, color=COLOR[label], linewidth=0.7, alpha=0.5,
+                     label=f"{label}: all patches")
+        axis.axhline(oracle, color=COLOR[label], linewidth=0.7, alpha=0.5, linestyle="-.",
+                     label=f"{label}: true bird mask")
     axis.set_xlabel("top-scoring patches pooled (%)")
     axis.set_ylabel("WGA, biased probe (%)")
-    axis.set_title("label-free object pooling (lines: all patches, mask)", fontsize=8.5)
-    axis.legend(frameon=False, fontsize=5.5, ncol=2)
+    axis.set_title("pooling the top-scoring patches", fontsize=8.5)
+    axis.legend(frameon=False, fontsize=5.5, ncol=2, loc="upper left", bbox_to_anchor=(1.01, 1.0))
     quiet(axis)
     figure.tight_layout()
     save(figure, OUT, "foreground")
