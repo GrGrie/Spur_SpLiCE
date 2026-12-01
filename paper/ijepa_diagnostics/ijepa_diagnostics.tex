@@ -28,7 +28,7 @@
 \graphicspath{{figures/}}
 
 \newcommand{\finding}[2]{\par\smallskip\noindent\colorbox{boxgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{#1}\enspace #2}}\par\smallskip}
-\newcommand{\pending}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\color{muted}\textit{Pending cluster run:} #1}}\par}
+\newcommand{\pending}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\color{muted}\textit{Pending cluster run:} #1}}\par}
 \newcommand{\figureor}[3]{\IfFileExists{figures/#1.pdf}{\begin{figure}[t]\centering\includegraphics[width=\linewidth]{#1}\caption{#2}\label{fig:#1}\end{figure}}{\pending{#3}}}
 
 \title{\textbf{Why frozen I-JEPA picks up the spurious background}\\[3pt]
@@ -114,12 +114,12 @@ and uses no hand-crafted augmentations. Figure~\ref{fig:arch} shows the three ne
     \node[font=\scriptsize, inkorange] at (0.75,2.6) {target blocks $B_i$};
     \node[font=\scriptsize, inkblue!80!black] at (1.2,0.15) {context $x$};
   \end{scope}
-  \node[enc] (ctx) at (5.2,1.9) {context encoder\\$f_\theta$ (ViT-H/14)};
-  \node[tgt] (tar) at (5.2,-0.2) {target encoder\\$f_{\bar\theta}$ (EMA of $f_\theta$)};
-  \node[pred] (prd) at (9.6,1.9) {predictor $g_\phi$\\(narrow ViT)};
-  \node[box, minimum width=23mm] (loss) at (13.3,0.85) {$\mathcal{L}$: distance of\\$\hat s_{y}$ and $s_{y}$\\on target patches};
-  \draw[arr] (2.5,1.9) -- node[above, font=\scriptsize]{context patches} (ctx);
-  \draw[arr] (2.5,0.2) -- node[below, font=\scriptsize]{full image} (tar.west);
+  \node[enc] (ctx) at (6.0,1.9) {context encoder\\$f_\theta$ (ViT-H/14)};
+  \node[tgt] (tar) at (6.0,-0.2) {target encoder\\$f_{\bar\theta}$ (EMA of $f_\theta$)};
+  \node[pred] (prd) at (10.3,1.9) {predictor $g_\phi$\\(narrow ViT)};
+  \node[box, minimum width=23mm] (loss) at (14.0,0.85) {$\mathcal{L}$: distance of\\$\hat s_{y}$ and $s_{y}$\\on target patches};
+  \draw[arr] (2.5,1.9) -- node[above, font=\scriptsize, pos=0.42]{context patches} (ctx);
+  \draw[arr] (2.5,0.2) -- node[below, font=\scriptsize, pos=0.42]{full image} (tar.west);
   \draw[arr] (ctx) -- node[above, font=\scriptsize]{$s_x$} (prd);
   \node[font=\scriptsize, align=center, above=1mm of prd] {mask tokens + positions of $B_i$};
   \draw[arr] (prd.east) -- node[above right, font=\scriptsize]{$\hat s_{y}(i)$} (loss);
@@ -502,11 +502,12 @@ sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
 MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
 # Figures and this report (local PC)
 python -m tools.paper.plot_ijepa_diagnostics
-cd paper/ijepa_diagnostics && pdflatex ijepa_diagnostics.tex && pdflatex ijepa_diagnostics.tex
+cd paper/ijepa_diagnostics && tectonic ijepa_diagnostics.tex
 \end{verbatim}
 \end{small}
 
-\noindent Results: \texttt{outputs/seeds/ijepa\_diagnostics/seed\_00/<model>\_<dataset>/<job>/} holds
+\noindent Results: the folder
+\path{outputs/seeds/ijepa_diagnostics/seed_00/<model>_<dataset>/<job>/} holds
 \texttt{diagnostics.json} (round 1), \texttt{round2.json} and \texttt{examples.json} (round 2). Round-1 jobs:
 25707254 (IN-1k), 25707255 (IN-22k), 25707257 (MetaShift). MetaShift's smallest test group has about 70 images,
 so its WGA moves in steps of about 1.4 points.
