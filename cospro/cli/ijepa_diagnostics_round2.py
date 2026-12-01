@@ -22,6 +22,9 @@ attention of a bird and a background query patch per block, for figures.
 
     python -m cospro.cli.ijepa_diagnostics_round2 --model ijepa_vith14_in1k --data_folder ~/Datasets --final_test
 
+``--continued <continued.pt>`` runs every test on a model after continued pretraining
+(``cospro.cli.ijepa_continued_pretraining``); results then go to the arm ``<that run's arm>_waterbirds``.
+
 Labels serve only the probes and the grouping of results. The CUB masks serve only the evaluation.
 """
 
@@ -48,6 +51,7 @@ from cospro.evaluation.jepa_diagnostics import (
     layer_tokens, mask_iou, patch_auroc, pca_foreground, surprise_map, top_fraction, weighted_pool,
 )
 from cospro.evaluation.protocol import resolve_evaluation_split
+from cospro.methods.context_invariance import apply_continued_state
 from cospro.methods.partial_finetune import logistic_logits
 from cospro.models.ijepa import IJEPA_MODEL_NAMES, IJEPA_SPECS, build_ijepa_world_model
 from cospro.tracking.artifacts import atomic_write_json, run_directory
@@ -60,6 +64,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--model", default="ijepa_vith14_in1k", choices=IJEPA_MODEL_NAMES)
     parser.add_argument("--ckpt", default="", help="Official I-JEPA checkpoint; empty downloads it to scratch.")
+    parser.add_argument("--continued", type=Path, default=None,
+                        help="continued.pt of cospro.cli.ijepa_continued_pretraining, applied on the official model.")
     parser.add_argument("--data_folder", default=os.environ.get("DATA_FOLDER", ""))
     parser.add_argument("--cub_root", type=Path, default=None,
                         help="Folder holding CUB 'segmentations/'; default <data_folder>/cub_segmentations.")
@@ -140,6 +146,36 @@ def encode(models, subset, share: torch.Tensor, args) -> dict[str, torch.Tensor]
     result = {key: torch.cat(value) for key, value in out.items()}
     result["y"], result["metadata"] = result["y"].long(), result["metadata"].long()
     return result
+
+
+def load_bird_shares(cub_root: Path | None, data_folder: str, dataset, subsets: list, image_size: int,
+                     grid: int) -> list[torch.Tensor]:
+    """Bird share per patch [images, patches] of every subset, from the CUB segmentations."""
+
+    folder = ensure_segmentations(cub_root or Path(data_folder) / "cub_segmentations")
+    names = dataset._input_array  # noqa: SLF001 - WILDS keeps file names here
+    shares, missing, total = [], 0, 0
+    for subset in subsets:
+        share, absent = load_masks(folder, [str(names[i]) for i in subset.indices], image_size, grid)
+        shares.append(share)
+        missing += absent
+        total += len(subset)
+    print(f"[INFO] Bird masks: {missing} of {total} images lack one", flush=True)
+    if missing > 0.01 * total:
+        raise FileNotFoundError(f"More than 1 percent of the bird masks are missing under {folder}.")
+    return shares
+
+
+def probe_rows(dataset, train, train_features: dict) -> dict:
+    """Rows of the probe-training splits inside ``train`` and their class and background labels."""
+
+    position = {int(index): row for row, index in enumerate(train.indices)}
+    rows: dict = {"y": {}, "a": {}}
+    for split in PROBE_SPLITS:
+        rows[split] = torch.tensor([position[int(index)] for index in dataset.get_subset(split).indices])
+        rows["y"][split] = train_features["y"][rows[split]]
+        rows["a"][split] = train_features["metadata"][rows[split], 0]
+    return rows
 
 
 def probe_entry(train, evaluation, key: str, rows, probes: Probes) -> dict:
@@ -330,7 +366,14 @@ def main(argv: list[str] | None = None) -> Path:
     torch.manual_seed(args.seed)
     started = time.time()
     eval_split = resolve_evaluation_split(None, args.final_test)
-    output_dir = run_directory(args.seed, args.study, f"{args.model}_waterbirds", args.attempt_id)
+    continued = {}
+    if args.continued is not None:
+        continued = torch.load(args.continued, map_location="cpu", weights_only=True)
+        continued.pop("state")
+        if continued.get("model") != args.model:
+            raise ValueError(f"{args.continued} continues {continued.get('model')!r}, not {args.model!r}.")
+    arm = continued.get("arm", args.model)
+    output_dir = run_directory(args.seed, args.study, f"{arm}_waterbirds", args.attempt_id)
     print(f"[results] Round-2 JSON: {output_dir / 'round2.json'} and {output_dir / 'examples.json'}", flush=True)
 
     adapter_class = dataset_class("waterbirds")
@@ -341,15 +384,14 @@ def main(argv: list[str] | None = None) -> Path:
     spec = IJEPA_SPECS[args.model]
     grid = spec.image_size // spec.patch_size
 
-    folder = ensure_segmentations(args.cub_root or Path(args.data_folder) / "cub_segmentations")
-    names = dataset._input_array  # noqa: SLF001 - WILDS keeps file names here
-    share_train, missing_train = load_masks(folder, [str(names[i]) for i in train.indices], spec.image_size, grid)
-    share_eval, missing_eval = load_masks(folder, [str(names[i]) for i in evaluation.indices], spec.image_size, grid)
-    print(f"[INFO] Bird masks: {missing_train} train and {missing_eval} {eval_split} images lack one", flush=True)
-    if missing_train + missing_eval > 0.01 * (len(train) + len(evaluation)):
-        raise FileNotFoundError(f"More than 1 percent of the bird masks are missing under {folder}.")
+    share_train, share_eval = load_bird_shares(args.cub_root, args.data_folder, dataset, [train, evaluation],
+                                               spec.image_size, grid)
 
-    models = tuple(model.to(args.device).eval() for model in build_ijepa_world_model(args.model, args.ckpt))
+    models = build_ijepa_world_model(args.model, args.ckpt)
+    if args.continued is not None:
+        print(f"[INFO] Applying continued pretraining from {args.continued}", flush=True)
+        apply_continued_state(models, args.continued)
+    models = tuple(model.to(args.device).eval() for model in models)
     print(f"[INFO] Encoding {len(train)} training images under every input condition", flush=True)
     train_features = encode(models, train, share_train, args)
     print(f"[INFO] Encoding {len(evaluation)} {eval_split} images", flush=True)
@@ -358,17 +400,13 @@ def main(argv: list[str] | None = None) -> Path:
     groups = eval_features["metadata"][:, 0] + 2 * eval_features["metadata"][:, 1]
     probes = Probes(args.l2, groups, GROUP_NAMES["waterbirds"])
 
-    position = {int(index): row for row, index in enumerate(train.indices)}
-    rows: dict = {"y": {}, "a": {}}
-    for split in PROBE_SPLITS:
-        rows[split] = torch.tensor([position[int(index)] for index in dataset.get_subset(split).indices])
-        rows["y"][split] = train_features["y"][rows[split]]
-        rows["a"][split] = train_features["metadata"][rows[split], 0]
+    rows = probe_rows(dataset, train, train_features)
 
     result: dict = {
         "schema": SCHEMA,
         "dataset": "waterbirds",
         "model": args.model,
+        "continued": {**continued, "path": str(args.continued)} if continued else None,
         "eval_split": eval_split,
         "eval_images": len(groups),
         "group_names": list(GROUP_NAMES["waterbirds"]),

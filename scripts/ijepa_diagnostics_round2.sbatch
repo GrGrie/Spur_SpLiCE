@@ -6,6 +6,7 @@
 #
 #   sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test                    # IN-1k
 #   MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
+#   sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test --continued <continued.pt>   # after R1
 #
 # Further options after the script name go to cospro.cli.ijepa_diagnostics_round2.
 
@@ -33,6 +34,7 @@ RUN_DIR="outputs/seeds/${STUDY}/seed_$(printf '%02d' "${SEED}")/${MODEL}_waterbi
 
 announce_results "${RUN_DIR}/round2.json" \
   "${RUN_DIR}/examples.json" \
+  "with --continued: the same files under outputs/seeds/${STUDY}/seed_$(printf '%02d' "${SEED}")/<continued arm>_waterbirds/${ATTEMPT_ID}/" \
   "I-JEPA checkpoint: ${SPUR_SPLICE_SCRATCH_ROOT}/pretrained/ijepa/" \
   "CUB bird masks: ${DATA_FOLDER}/cub_segmentations/segmentations/"
 
