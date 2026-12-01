@@ -1,0 +1,526 @@
+% Why frozen I-JEPA picks up the spurious background: diagnostics on Waterbirds and MetaShift.
+% Figures: python -m tools.paper.plot_ijepa_diagnostics   (writes figures/ from outputs/seeds/ijepa_diagnostics)
+% Build:   pdflatex ijepa_diagnostics.tex  (twice), or tectonic ijepa_diagnostics.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{inkblue}{HTML}{2a78d6}
+\definecolor{inkorange}{HTML}{eb6834}
+\definecolor{inkgreen}{HTML}{1baf7a}
+\definecolor{boxgray}{HTML}{f3f4f6}
+\definecolor{muted}{HTML}{8a8f98}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\graphicspath{{figures/}}
+
+\newcommand{\finding}[2]{\par\smallskip\noindent\colorbox{boxgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\textbf{#1}\enspace #2}}\par\smallskip}
+\newcommand{\pending}[1]{\par\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep}{\small\color{muted}\textit{Pending cluster run:} #1}}\par}
+\newcommand{\figureor}[3]{\IfFileExists{figures/#1.pdf}{\begin{figure}[t]\centering\includegraphics[width=\linewidth]{#1}\caption{#2}\label{fig:#1}\end{figure}}{\pending{#3}}}
+
+\title{\textbf{Why frozen I-JEPA picks up the spurious background}\\[3pt]
+\large Diagnostics on Waterbirds and MetaShift and what a regularizer should fix}
+\author{Grigory}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+I-JEPA was never evaluated on datasets with a spurious attribute. On Waterbirds, a linear head trained on
+class-balanced but background-correlated data reaches a worst-group accuracy (WGA) of only 32--53\,\%, while
+retraining the same head on group-balanced data (DFR) reaches 78--89\,\%. The features therefore hold the bird
+and the head prefers the background. This report locates why. We test five hypotheses with measurements that
+read no labels; labels enter only to fit the linear probes and to split results by group. The decisive
+finding is that I-JEPA's last-layer patch tokens describe the whole scene: tokens of pure background patches
+encode the bird class almost as well as the bird tokens do (81 vs 85\,\% for IN-1k, 89 vs 92\,\% for IN-22k)
+and bird tokens encode the background (88 and 82\,\%). The background is linearly readable from block 8 on,
+the bird class only in the last eight blocks and the background receives 75\,\% of I-JEPA's training signal.
+Two candidate fixes are ruled out: the predictor's surprise does not flag minority images (AUROC 0.46--0.53)
+and no earlier block beats the last one. The report closes with three label-free regularizers for continued
+pretraining from the official checkpoint and the round-2 tests that decide between them.
+\end{abstract}
+
+\tableofcontents
+\bigskip
+
+% =============================================================================================================
+\section{Summary for discussion}
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{The problem is real and large.} Frozen I-JEPA with a head trained on biased data: WGA 32.2\,\%
+  (IN-1k) and 53.1\,\% (IN-22k). Head retrained on group-balanced data: 77.5\,\% and 88.8\,\%
+  (Table~\ref{tab:baseline}). The gap of 36--45 points is information the features hold and the head ignores.
+\item \textbf{Main flaw: tokens are scene-global.} Background-only tokens predict the bird class at
+  81\,/\,89\,\% (bird tokens: 85\,/\,92\,\%), bird tokens predict the background at 88\,/\,82\,\%. In blocks
+  22--30, background queries attend to the bird 1.1--1.7 times more than its area; in block 32 bird queries
+  attend to the background at the uniform rate (Section~\ref{sec:mixing}).
+\item \textbf{The background is the cheap feature.} It is readable at 91\,\% from block 8; the class rises
+  from 57\,\% to 81\,/\,89\,\% only in blocks 24--32 (Section~\ref{sec:depth}).
+\item \textbf{The objective is area-proportional.} The bird covers 13\,\% of the image, receives 24\,\% of the
+  prediction targets and 24--26\,\% of the loss. Mean pooling adds a second dilution: minority-group error of the biased probe is
+  1.8--2.4 times higher for the smallest quarter of birds than for the largest (Section~\ref{sec:dilution}).
+\item \textbf{The predictor stores the co-occurrence, weakly.} From the background alone it imagines a water
+  bird 25--29\,\% of the time on land and 42--50\,\% on water (Section~\ref{sec:predictor}).
+\item \textbf{Ruled out:} up-weighting images by I-JEPA's own surprise (AUROC 0.46--0.53) and reading an
+  earlier block (the last block is best or within 2 points).
+\end{enumerate}
+
+\noindent The regularizer that follows from these results is a \emph{context-invariance} term that keeps a
+token unchanged when distant image content is replaced (Section~\ref{sec:fix}). Round 2
+(Section~\ref{sec:round2}) measures its upper bound and whether a label-free object prior is accurate enough
+for the two object-aware alternatives.
+
+% =============================================================================================================
+\section{I-JEPA in brief}
+\label{sec:ijepa}
+
+I-JEPA (Image-based Joint-Embedding Predictive Architecture; Assran et al., CVPR 2023) learns by predicting
+the \emph{representations} of hidden image regions from a visible context region. It reconstructs no pixels
+and uses no hand-crafted augmentations. Figure~\ref{fig:arch} shows the three networks.
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[
+  node distance=6mm and 9mm, font=\small,
+  box/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=white},
+  enc/.style={box, fill=inkblue!12, minimum width=27mm},
+  tgt/.style={box, fill=inkorange!14, minimum width=27mm},
+  pred/.style={box, fill=inkgreen!14, minimum width=27mm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  % image with context and target blocks
+  \begin{scope}[shift={(0,0)}]
+    \draw[fill=gray!8] (0,0) rectangle (2.4,2.4);
+    \foreach \i in {0.3,0.6,...,2.1} {\draw[gray!35] (\i,0) -- (\i,2.4); \draw[gray!35] (0,\i) -- (2.4,\i);}
+    \fill[inkblue!25, opacity=0.8] (0.0,0.0) rectangle (2.4,2.4);
+    \fill[white] (0.3,1.5) rectangle (1.2,2.1);
+    \fill[white] (1.5,0.3) rectangle (2.1,1.2);
+    \draw[inkorange, very thick] (0.3,1.5) rectangle (1.2,2.1);
+    \draw[inkorange, very thick] (1.5,0.3) rectangle (2.1,1.2);
+    \node[font=\scriptsize, align=center] at (1.2,-0.35) {image $\to$ $16{\times}16$ patches};
+    \node[font=\scriptsize, inkorange] at (0.75,2.6) {target blocks $B_i$};
+    \node[font=\scriptsize, inkblue!80!black] at (1.2,0.15) {context $x$};
+  \end{scope}
+  \node[enc] (ctx) at (5.2,1.9) {context encoder\\$f_\theta$ (ViT-H/14)};
+  \node[tgt] (tar) at (5.2,-0.2) {target encoder\\$f_{\bar\theta}$ (EMA of $f_\theta$)};
+  \node[pred] (prd) at (9.6,1.9) {predictor $g_\phi$\\(narrow ViT)};
+  \node[box, minimum width=23mm] (loss) at (13.3,0.85) {$\mathcal{L}$: distance of\\$\hat s_{y}$ and $s_{y}$\\on target patches};
+  \draw[arr] (2.5,1.9) -- node[above, font=\scriptsize]{context patches} (ctx);
+  \draw[arr] (2.5,0.2) -- node[below, font=\scriptsize]{full image} (tar.west);
+  \draw[arr] (ctx) -- node[above, font=\scriptsize]{$s_x$} (prd);
+  \node[font=\scriptsize, align=center, above=1mm of prd] {mask tokens + positions of $B_i$};
+  \draw[arr] (prd.east) -- node[above right, font=\scriptsize]{$\hat s_{y}(i)$} (loss);
+  \draw[arr] (tar.east) -- node[below right, font=\scriptsize]{$s_{y}(i)$, stop-gradient} (loss);
+  \draw[arr, dashed, muted] (ctx.south) -- node[right, font=\scriptsize, align=left]{EMA\\update} (tar.north);
+\end{tikzpicture}
+\caption{I-JEPA. The context encoder sees a large block of the image without the target blocks. The predictor
+receives the context tokens and, per target block, one mask token per hidden patch carrying its position; it
+predicts the target encoder's tokens of those patches. The target encoder sees the whole image, receives no
+gradient and follows the context encoder by an exponential moving average. Downstream evaluation reads the
+target encoder.}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Architecture.} The checkpoints studied here are the official ViT-H/14 models trained on
+ImageNet-1k and ImageNet-22k: 32 transformer blocks of width 1280 with 16 heads, about 630M parameters, at
+$224{\times}224$ input a grid of $16{\times}16 = 256$ patch tokens. There is no class token. The predictor is
+a narrow ViT (width 384, 12 blocks) with its own positional embeddings.
+
+\paragraph{Masks.} For every image, I-JEPA draws $M=4$ target blocks, each covering 15--20\,\% of the
+patches with aspect ratio 0.75--1.5 and one context block covering 85--100\,\% of the image. Patches of the
+target blocks are removed from the context. Blocks are placed uniformly at random; nothing points them at
+objects.
+
+\paragraph{Loss.} Let $s_y = f_{\bar\theta}(y)$ be the target encoder's tokens of the full image and
+$s_x = f_\theta(x)$ the context encoder's tokens of the context patches. For target block $B_i$ the predictor
+outputs $\hat s_{y}(i) = g_\phi\big(s_x, \{m + p_j\}_{j\in B_i}\big)$, where $m$ is a learned mask token and
+$p_j$ the positional embedding of patch $j$. The paper writes the loss as
+\begin{equation}
+\mathcal{L}(\theta,\phi) = \frac{1}{M}\sum_{i=1}^{M}\sum_{j\in B_i}\big\|\hat s_{y_j}(i) - s_{y_j}\big\|_2^2,
+\qquad \bar\theta \leftarrow \tau\bar\theta + (1-\tau)\theta,\quad \tau: 0.996 \to 1.
+\label{eq:loss}
+\end{equation}
+The released code uses a smooth-$L_1$ distance and a parameter-free layer norm on the targets; our
+measurements reproduce the released code. Two properties of Eq.~\eqref{eq:loss} matter below:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Every patch counts alike.} The loss sums over target patches and the blocks fall anywhere, so each
+  image region receives training signal in proportion to its area.
+\item \textbf{The target is itself a contextual token.} $s_{y_j}$ is computed by a ViT with global attention over
+  the whole image, so nothing in Eq.~\eqref{eq:loss} asks it to describe patch $j$ alone. A target that
+  already summarizes the scene is shared with the context and is easier to predict; the objective gives no
+  reason for locality.
+\end{enumerate}
+
+% =============================================================================================================
+\section{Setup}
+
+\paragraph{Data.} Waterbirds: the bird class (land or water bird) is the label and the background (land or
+water) the spurious attribute. Groups: land bird on land, land bird on water$^*$, water bird on land$^*$,
+water bird on water; $^*$ marks the two minority (conflict) groups. Test set: 5794 images. MetaShift: cat or dog
+with indoor or outdoor context and the same group structure.
+
+\paragraph{Probes.} Logistic regression (L-BFGS, $\ell_2 = 10^{-3}$) on mean-pooled last-layer tokens of the
+target encoder, as in the I-JEPA paper. Two training sets:
+\begin{itemize}[leftmargin=*]
+\item \textbf{biased} (\texttt{cb\_train}): the classes balanced, the background correlated with the class
+  (group sizes 1057\,/\,56\,/\,56\,/\,1057), the setting of the supervisor's task;
+\item \textbf{balanced} (\texttt{ds\_train}): 56 images per group, the reference for what the features hold.
+\end{itemize}
+These probes give about 3 points higher WGA than the earlier head training in Table~\ref{tab:baseline}; all
+comparisons in this report use the same probe.
+
+\paragraph{Bird masks.} Waterbirds pastes CUB-200-2011 birds onto Places backgrounds with the CUB segmentation,
+so the CUB masks mark the bird pixels exactly. A patch counts as \emph{bird} when at least half of it is bird and
+as \emph{background} when none of it is. The masks serve only the evaluation. MetaShift has no masks and
+therefore only gets the depth and surprise measurements.
+
+\paragraph{Labels.} No measurement reads labels. Labels enter only to fit the probes and to group the outputs,
+as for every WGA in the project.
+
+\begin{table}[t]
+\centering
+\small
+\caption{Motivation: test WGA\,/\,average accuracy (\%) on Waterbirds, mean of three seeds. The head (or full
+fine-tuning) is trained on the biased split; DFR retrains the last layer on group-balanced held-out data.}
+\label{tab:baseline}
+\begin{tabular}{lcccc}
+\toprule
+Encoder & Frozen & Fine-tuned & Frozen + DFR & Fine-tuned + DFR \\
+\midrule
+I-JEPA ViT-H/14, IN-1k & 32.2 / 67.0 & 54.3 / 78.8 & 77.5 / 81.0 & 88.4 / 91.3 \\
+I-JEPA ViT-H/14, IN-22k & 53.1 / 77.1 & 63.9 / 83.9 & 88.8 / 90.7 & 93.2 / 95.3 \\
+ResNet-50 (supervised) & 50.4 / 76.2 & 61.2 / 81.2 & 81.1 / 85.5 & 88.9 / 91.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =============================================================================================================
+\section{Round 1: five hypotheses}
+
+Each subsection states the hypothesis, the measurement and the verdict. Numbers are given as IN-1k\,/\,IN-22k
+on the Waterbirds test set unless stated otherwise.
+
+\subsection{H1: the last blocks add the background (rejected)}
+\label{sec:depth}
+
+\textbf{Measurement.} Probes on mean-pooled tokens after blocks 8, 16, 20, 24, 28 and 32.
+
+\textbf{Result.} WGA rises with depth for both probes and all three runs (Figure~\ref{fig:depth}). The last
+block is best for the biased probe (41.6\,/\,52.5\,\%; MetaShift 76.4\,\%) and within 2 points of the best for
+the balanced probe on Waterbirds. The right panel shows the asymmetry that matters: a balanced probe reads the
+background at 91\,\% already after block 8 and keeps it there, while the bird class climbs from 57\,\% to
+81\,/\,89\,\% only in blocks 24--32.
+
+\finding{Verdict.}{Rejected as a fix: reading an earlier block loses class information. The background is
+the early and cheap feature; the bird class is late and expensive, which is the classic setting for
+shortcut learning by a head trained on biased data.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{depth}
+\caption{Depth. Left and middle: WGA of probes trained on biased and on group-balanced data after each probed
+block. Right: group-mean accuracy of balanced probes that read the background (dashed) or the bird class
+(solid) from all tokens; 50\,\% is chance.}
+\label{fig:depth}
+\end{figure}
+
+\subsection{H2: tokens mix bird and background (confirmed, strongest)}
+\label{sec:mixing}
+
+\textbf{Measurement.} (a) Balanced probes on tokens pooled over bird patches only or background patches only,
+reading either the bird class or the background. (b) Attention mass from bird queries to background keys and
+back, per block, divided by the key region's share of the image (1 = uniform attention).
+
+\textbf{Result.} Figure~\ref{fig:mixing}. At block 32:
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\toprule
+group-mean accuracy (\%) & IN-1k & IN-22k \\
+\midrule
+bird class from bird tokens & 85.4 & 92.2 \\
+bird class from \emph{background} tokens & 81.1 & 89.1 \\
+background from background tokens & 93.8 & 90.6 \\
+background from \emph{bird} tokens & 88.4 & 81.6 \\
+\bottomrule
+\end{tabular}
+\end{center}
+A background patch contains no bird pixel, yet its token carries the bird class within 3--4 points of the bird
+tokens. The attention profile shows where this happens: in blocks 22--30 background queries attend to bird
+keys 1.1--1.7 times more than the bird's area and bird queries, which focus on the bird in the middle blocks
+(0.35--0.5 of uniform around block 20), spread back to the uniform rate in block 32.
+
+\finding{Verdict.}{Confirmed. The last-layer tokens describe the scene, so the bird and its background are
+entangled in every token. No spatial readout can recover a background-free bird from these tokens and a
+head trained on biased data finds the background wherever it looks. Section~\ref{sec:ijepa} explains why the
+loss gives no reason for locality.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mixing}
+\caption{Mixing. Left: what balanced probes read from bird-only and background-only pooled tokens at block 32.
+Right: attention mass across the bird outline per block, relative to uniform attention (512 test images,
+averaged over heads).}
+\label{fig:mixing}
+\end{figure}
+
+\subsection{H3: mean pooling lets the background outvote the bird (confirmed, moderate)}
+\label{sec:dilution}
+
+\textbf{Measurement.} (a) Probes on the mean over all patches, over bird patches only and over background
+patches only. (b) Error on minority-group images by quarter of bird area. (c) The probe margin split into a
+bird term and a background term.
+
+\textbf{Result.} Figure~\ref{fig:dilution}. Pooling only bird patches raises WGA from 41.6 to 51.4\,\% (IN-1k)
+and from 52.5 to 62.9\,\% (IN-22k) for the biased probe and by 5.2 and 3.7 points for the balanced probe.
+Pooling only the background gives the same WGA as pooling everything, because the background is 87\,\% of the
+image. Minority-group error falls from 70 to 38\,\% (IN-1k) and from 61 to 25\,\% (IN-22k) between the smallest
+and largest quarter of birds. In the margin of the biased probe, the background term is about 10 in the
+majority groups while the bird term is 0--2.
+
+\finding{Verdict.}{Confirmed. Uniform pooling turns area into votes. The gain from bird-only pooling is capped
+at about 10 points because the bird tokens already carry the background (H2). Round 2 separates the size
+effect from the small-birds-are-harder effect.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{dilution}
+\caption{Dilution. Left: WGA of probes on all, bird-only and background-only pooled tokens. Right: error on the
+two minority groups by quarter of bird area (biased probe solid, balanced probe dashed).}
+\label{fig:dilution}
+\end{figure}
+
+\subsection{H4: the training signal falls on the background (confirmed)}
+\label{sec:signal}
+
+\textbf{Measurement.} Two draws of the official mask sampler per test image; the share of target patches on
+the bird and the share of the loss those patches carry, using the official predictor.
+
+\textbf{Result.} Figure~\ref{fig:predictor} (middle). The bird covers 12.9\,\% of the image and receives
+24.5\,\% of the target patches, because birds sit near the centre where blocks overlap most often. Bird
+patches carry 25.9\,\% (IN-1k) and 24.0\,\% (IN-22k) of the loss, the same share as their targets: per patch,
+the bird is as hard to predict as the background.
+
+\finding{Verdict.}{Confirmed. Three quarters of I-JEPA's gradient on Waterbirds images trains the
+representation of the background.}
+
+\subsection{H5: the predictor stores the bird--background pairing (weak) and its surprise flags minorities (rejected)}
+\label{sec:predictor}
+
+\textbf{Measurement.} The official predictor fills in the bird patches given only the background patches as
+context; a balanced class probe trained on real bird tokens reads the imagined bird. The reverse direction
+imagines the background from the bird. The surprise of an image is its prediction loss; its AUROC for minority
+vs majority images tests a label-free minority detector.
+
+\textbf{Result.} Figure~\ref{fig:predictor}. Imagined from the background alone, the bird reads as a water bird
+25--29\,\% of the time on land backgrounds and 42--50\,\% on water backgrounds, whatever the real bird is. The
+reverse direction is uninformative: the imagined background reads as water in 94--99\,\% of images of every
+group. Surprise does not separate minority from majority images: AUROC 0.46 (IN-1k), 0.49 (IN-22k) and 0.53
+(MetaShift) with the official masks and 0.46--0.59 with inconsistent sign across classes for the two directed
+predictions.
+
+\finding{Verdict.}{The world model holds the co-occurrence (17--20 points of imagined water birds)
+and nothing in the loss counteracts it. The surprise of the I-JEPA loss is not a usable label-free signal for
+reweighting: up-weighting surprising images in the style of JTT would up-weight the wrong images.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{predictor}
+\caption{Predictor. Left: share of birds read as water birds when the predictor imagines the bird from the
+background alone (dark) and for the real bird tokens (light). Middle: bird area, bird share of the official
+target patches and of the loss (IN-1k). Right: AUROC of the prediction loss for minority vs majority images
+(official masks; bird from background; background from bird); 0.5 is chance.}
+\label{fig:predictor}
+\end{figure}
+
+% =============================================================================================================
+\section{Diagnosis: what I-JEPA lacks on spurious data}
+\label{sec:diagnosis}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{5.6cm}}
+\toprule
+Flaw & Evidence & Cause in I-JEPA \\
+\midrule
+\textbf{A. No locality.} Tokens describe the scene. & Class from background tokens 81\,/\,89\,\%; background from
+bird tokens 88\,/\,82\,\%; late blocks route the bird into background tokens. & Targets $s_{y_j}$ come from a
+global-attention encoder; Eq.~\eqref{eq:loss} never asks a token to describe its own patch. \\
+\textbf{B. Area-proportional signal.} & 75\,\% of targets and loss on the background; minority error doubles for
+small birds. & Uniform block sampling and a uniform sum over patches; uniform pooling at readout. \\
+\textbf{C. Co-occurrence is rewarded.} & Imagined bird follows the background by 17--20 points. & Predicting a
+region from its surroundings is the objective; the data's correlation is the easiest predictive cue. \\
+\midrule
+\multicolumn{3}{l}{\textit{Not flaws:} depth (the last block is best); surprise as a minority signal (AUROC $\approx 0.5$).}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The three flaws compound. The background is readable early and everywhere (B), so a biased head
+reaches low training loss without the bird. Because every token carries the background (A), restricting the
+readout to the bird helps only partly. Because the predictor is rewarded for the co-occurrence (C), continued
+I-JEPA training on biased data strengthens the pairing.
+
+% =============================================================================================================
+\section{Round 2: tests that decide the regularizer}
+\label{sec:round2}
+
+Round 2 (\texttt{cospro.cli.ijepa\_diagnostics\_round2}) runs on Waterbirds for both checkpoints.
+
+\begin{enumerate}[leftmargin=*]
+\item \textbf{Isolation (upper bound of a locality fix).} The encoder receives only the bird patches, or only the
+  background patches; the rest is removed by an attention key mask, exactly as the context encoder sees a
+  masked image during training. Probes on these inputs give the WGA of a background-free bird representation and
+  the class information left in a bird-free background. The bird's outline alone (the $16{\times}16$ mask) is
+  probed as a control, since a removed region reveals its shape. Both the target encoder and the context
+  encoder run; the context encoder was trained on masked inputs.
+\item \textbf{Error by group and bird size.} Error per group and quarter of bird area with the same edges for all
+  groups. A size effect confined to the minority groups is background outvoting; one shared by the majority
+  groups is small birds being harder.
+\item \textbf{Label-free foreground.} Three foreground scores from I-JEPA itself: cosine distance of a token to
+  the mean border token, the first principal component of the image's own tokens and the per-patch prediction
+  loss over many mask draws (surprise map). A centre prior is the control. Scores are compared with the CUB
+  masks (patch AUROC, IoU) and probes on the tokens of the top 10, 20 and 30\,\% of patches give the WGA of a
+  label-free object-aware readout.
+\end{enumerate}
+
+\IfFileExists{figures/round2_isolation_rows.tex}{%
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Isolation. WGA (\%) of biased (cb) and balanced (ds) probes on the whole image, on the bird patches of
+the whole image and on the bird presented alone; group-mean accuracy (\%) of balanced probes that read the class
+from the background or the background from the bird, before and after the other region is removed.}
+\label{tab:isolation}
+\begin{tabular}{llcccccccccc}
+\toprule
+& & \multicolumn{2}{c}{whole image} & \multicolumn{2}{c}{bird patches} & \multicolumn{2}{c}{bird alone} &
+\multicolumn{2}{c}{class from background} & \multicolumn{2}{c}{background from bird} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-8}\cmidrule(lr){9-10}\cmidrule(lr){11-12}
+model & encoder & cb & ds & cb & ds & cb & ds & in image & alone & in image & alone \\
+\midrule
+\input{figures/round2_isolation_rows.tex}
+\bottomrule
+\end{tabular}
+\end{table}}{\pending{Table of the isolation test (\texttt{round2.json}).}}
+
+\figureor{isolation}{Isolation. WGA when the probe reads the whole image, the bird patches of the whole image
+or the bird presented alone, for the target encoder (dark) and the context encoder (light).}{Isolation figure.}
+
+\figureor{error_by_area}{Error of the biased probe per group and quarter of bird area (solid: whole image;
+dotted: bird presented alone).}{Error by group and bird size.}
+
+\figureor{foreground}{Label-free foreground. Left: patch AUROC of each score against the CUB masks. Right: WGA
+of a biased probe on the tokens of the top-scoring patches; horizontal lines mark the whole image (solid) and
+the CUB bird mask (dash-dot).}{Label-free foreground figure.}
+
+\IfFileExists{figures/examples_in1k.pdf}{%
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth]{examples_in1k}\\[4pt]
+\IfFileExists{figures/examples_in22k.pdf}{\includegraphics[width=\linewidth]{examples_in22k}}{}
+\caption{Examples, one test image per group. Columns: image with the biased probe's water-bird probability,
+CUB mask, the three label-free foreground scores, attention of the bird query patch ($\times$) in blocks 16, 24
+and 32 and of a far background query in block 32.}
+\label{fig:examples}
+\end{figure}}{\pending{Example images with masks, foreground scores and attention maps (\texttt{examples.json}).}}
+
+\paragraph{How to read the outcome.}
+\begin{itemize}[leftmargin=*]
+\item If the bird alone reaches a much higher biased-probe WGA than the bird patches of the whole image and
+  the class read from the background drops toward the outline control once the bird is removed, mixing costs
+  WGA and the context-invariance term (R1) has room to gain.
+\item If a label-free score reaches a patch AUROC well above the centre prior and its readout recovers most of the
+  gap to the CUB mask, object-aware weighting (R2) and recombination (R3) become label-free options.
+\end{itemize}
+
+% =============================================================================================================
+\section{Proposed regularizers}
+\label{sec:fix}
+
+All three continue pretraining from the official checkpoint on the unlabelled training images of Waterbirds or
+MetaShift, on top of the I-JEPA loss $\mathcal{L}$ of Eq.~\eqref{eq:loss} and need neither class nor
+spurious-attribute labels. The control is continued pretraining with $\mathcal{L}$ alone, which separates the
+effect of the regularizer from adaptation to the dataset. Each run is evaluated with the same biased and
+balanced probes and with the diagnostics of this report.
+
+\paragraph{R1: context invariance (targets flaw A).} Replace a random region $R$ of image $x$ with the same
+region of another training image $x'$, giving $\tilde x$. Tokens outside $R$ should not change:
+\begin{equation}
+\mathcal{L}_{\text{inv}} = \frac{1}{|\bar R|}\sum_{j\notin R}\big\|\,f_\theta(\tilde x)_j - \operatorname{sg}\big[f_{\bar\theta}(x)_j\big]\big\|^2,
+\qquad \mathcal{L}_{\text{total}} = \mathcal{L} + \lambda\,\mathcal{L}_{\text{inv}}.
+\end{equation}
+Regions follow I-JEPA's own block sampler, so no object prior is needed; the swap keeps the input natural and
+directly breaks the co-occurrence of a region with its surroundings. The exact token removal used in round 2
+gives a cheaper variant that drops $R$ instead of swapping it. Expected diagnostic change: class read from
+background tokens falls toward the outline control, background read from bird tokens falls and the gap between
+bird-only pooling and the bird presented alone closes.
+
+\paragraph{R2: object-aware target weighting (targets flaw B).} Weight each target patch in Eq.~\eqref{eq:loss}
+by a label-free foreground score $w_j$ (normalized to mean 1 per image), or centre target blocks on
+high-scoring patches, so that the object receives a share of the signal independent of its area. Feasible if
+round 2 shows a label-free score well above the centre prior.
+
+\paragraph{R3: cross-image recombination (targets flaw C).} Paste the estimated foreground of one training image
+onto the background of another and train $\mathcal{L}$ on these composites as extra samples. This presents the
+predictor with bird--background pairings the data lacks, the self-supervised counterpart of group balancing.
+It needs the same foreground estimate as R2 and is the most direct attack on the co-occurrence.
+
+\paragraph{Ruled out by round 1.} Up-weighting images by I-JEPA's prediction loss (no minority signal) and
+reading an intermediate block (less class information).
+
+\paragraph{Suggested order.} R1 first: it needs no object prior, maps to the strongest flaw and its effect is
+measurable with the existing diagnostics. R2 and R3 follow if round 2 confirms a usable label-free foreground.
+
+% =============================================================================================================
+\appendix
+\section{Reproduction}
+
+\begin{small}
+\begin{verbatim}
+# Round 1 (Waterbirds IN-1k, IN-22k; MetaShift IN-1k)
+sbatch scripts/ijepa_spurious_diagnostics.sbatch --final_test
+MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_spurious_diagnostics.sbatch --final_test
+sbatch scripts/ijepa_spurious_diagnostics.sbatch --final_test --dataset metashift
+# Round 2 (Waterbirds)
+sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
+MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
+# Figures and this report (local PC)
+python -m tools.paper.plot_ijepa_diagnostics
+cd paper/ijepa_diagnostics && pdflatex ijepa_diagnostics.tex && pdflatex ijepa_diagnostics.tex
+\end{verbatim}
+\end{small}
+
+\noindent Results: \texttt{outputs/seeds/ijepa\_diagnostics/seed\_00/<model>\_<dataset>/<job>/} holds
+\texttt{diagnostics.json} (round 1), \texttt{round2.json} and \texttt{examples.json} (round 2). Round-1 jobs:
+25707254 (IN-1k), 25707255 (IN-22k), 25707257 (MetaShift). MetaShift's smallest test group has about 70 images,
+so its WGA moves in steps of about 1.4 points.
+
+\section*{References}
+\begin{small}
+\begin{itemize}[leftmargin=*]
+\item M.~Assran et al. Self-supervised learning from images with a joint-embedding predictive architecture. CVPR 2023.
+\item S.~Sagawa et al. Distributionally robust neural networks for group shifts. ICLR 2020 (Waterbirds).
+\item W.~Liang and J.~Zou. MetaShift: a dataset of datasets for evaluating contextual distribution shifts. ICLR 2022.
+\item P.~Kirichenko, P.~Izmailov and A.~G.~Wilson. Last layer re-training is sufficient for robustness to spurious correlations. ICLR 2023 (DFR).
+\item E.~Z.~Liu et al. Just train twice: improving group robustness without training group information. ICML 2021 (JTT).
+\item K.~Xiao et al. Noise or signal: the role of image backgrounds in object recognition. ICLR 2021.
+\end{itemize}
+\end{small}
+
+\end{document}
