@@ -134,9 +134,64 @@ class IJEPAEncoder(nn.Module):
 def target_encoder_state(checkpoint: dict) -> dict[str, torch.Tensor]:
     """The EMA target encoder of an official checkpoint, without the DistributedDataParallel prefix."""
 
-    if "target_encoder" not in checkpoint:
-        raise KeyError(f"Checkpoint has no 'target_encoder'; keys: {sorted(checkpoint)}")
-    return {key.removeprefix("module."): value for key, value in checkpoint["target_encoder"].items()}
+    return checkpoint_part(checkpoint, "target_encoder")
+
+
+def checkpoint_part(checkpoint: dict, part: str) -> dict[str, torch.Tensor]:
+    """One module of an official checkpoint (``encoder``, ``predictor`` or ``target_encoder``), unprefixed."""
+
+    if part not in checkpoint:
+        raise KeyError(f"Checkpoint has no {part!r}; keys: {sorted(checkpoint)}")
+    return {key.removeprefix("module."): value for key, value in checkpoint[part].items()}
+
+
+class IJEPAPredictor(nn.Module):
+    """The narrow ViT that predicts target-encoder tokens of masked patches from context tokens.
+
+    Parameter names follow ``VisionTransformerPredictor`` of ``facebookresearch/ijepa``. Width and depth
+    come from the checkpoint; the official predictors use the encoder's head count. ``forward`` takes
+    per-image boolean masks over the patch grid instead of index lists, so every image of a batch can have
+    its own context and its own targets: context tokens attend to the other context tokens, target
+    queries to the context and to the other targets of the same image, as in one official target block.
+    """
+
+    def __init__(self, num_patches: int, embed_dim: int, predictor_dim: int, depth: int, num_heads: int,
+                 mlp_ratio: float = 4.0) -> None:
+        super().__init__()
+        self.predictor_embed = nn.Linear(embed_dim, predictor_dim)
+        self.mask_token = nn.Parameter(torch.zeros(1, 1, predictor_dim))
+        self.predictor_pos_embed = nn.Parameter(torch.zeros(1, num_patches, predictor_dim), requires_grad=False)
+        self.predictor_blocks = nn.ModuleList([Block(predictor_dim, num_heads, mlp_ratio) for _ in range(depth)])
+        self.predictor_norm = nn.LayerNorm(predictor_dim, eps=1e-6)
+        self.predictor_proj = nn.Linear(predictor_dim, embed_dim)
+
+    @classmethod
+    def from_state(cls, state: dict[str, torch.Tensor], num_heads: int) -> "IJEPAPredictor":
+        predictor_dim, embed_dim = state["predictor_embed.weight"].shape
+        depth = 1 + max(int(key.split(".")[1]) for key in state if key.startswith("predictor_blocks."))
+        hidden = state["predictor_blocks.0.mlp.fc1.weight"].shape[0]
+        model = cls(state["predictor_pos_embed"].shape[1], embed_dim, predictor_dim, depth, num_heads,
+                    hidden / predictor_dim)
+        model.load_state_dict(state, strict=True)
+        return model
+
+    def forward(self, context_tokens: torch.Tensor, context: torch.Tensor, targets: torch.Tensor) -> torch.Tensor:
+        """Predicted target tokens [batch, patches, embed_dim]; only positions in ``targets`` carry meaning.
+
+        ``context_tokens`` [batch, patches, embed_dim] are context-encoder outputs on the patch grid (other
+        positions are ignored); ``context`` and ``targets`` are disjoint boolean masks [batch, patches].
+        """
+
+        batch, patches = context.shape
+        position = self.predictor_pos_embed.expand(batch, -1, -1)
+        x = self.predictor_embed(context_tokens) + position
+        queries = self.mask_token.expand(batch, patches, -1) + position
+        sequence = torch.cat([x, queries], dim=1)
+        keys = torch.cat([context, targets], dim=1).to(sequence.device)
+        mask = keys[:, None, None, :]
+        for block in self.predictor_blocks:
+            sequence = block(sequence, mask)
+        return self.predictor_proj(self.predictor_norm(sequence[:, patches:]))
 
 
 def default_checkpoint_path(name: str) -> Path:
@@ -176,3 +231,20 @@ def build_ijepa_encoder(name: str, checkpoint: str | Path = "") -> tuple[IJEPAEn
     encoder.load_state_dict(target_encoder_state(state), strict=True)
     del state
     return encoder, spec.embed_dim
+
+
+def build_ijepa_world_model(name: str, checkpoint: str | Path = "") -> tuple[IJEPAEncoder, IJEPAEncoder, IJEPAPredictor]:
+    """Target encoder, context encoder and predictor of the official ``name`` checkpoint, all frozen."""
+
+    if name not in IJEPA_SPECS:
+        raise ValueError(f"Unknown I-JEPA model {name!r}. Choices: {list(IJEPA_MODEL_NAMES)}")
+    spec = IJEPA_SPECS[name]
+    path = ensure_checkpoint(name, checkpoint)
+    print(f"[INFO] Loading I-JEPA target encoder, context encoder and predictor from {path}")
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    target, context = IJEPAEncoder(spec), IJEPAEncoder(spec)
+    target.load_state_dict(checkpoint_part(state, "target_encoder"), strict=True)
+    context.load_state_dict(checkpoint_part(state, "encoder"), strict=True)
+    predictor = IJEPAPredictor.from_state(checkpoint_part(state, "predictor"), spec.num_heads)
+    del state
+    return target, context, predictor
