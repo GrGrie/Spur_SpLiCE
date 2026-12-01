@@ -12,7 +12,9 @@ from PIL import Image
 
 from cospro.data.cub_masks import load_masks, patch_foreground
 from cospro.evaluation.jepa_diagnostics import (
-    attention_mixing, auroc, binned_error, block_masks, layer_tokens, region_evidence, smooth_l1, weighted_pool,
+    attention_mixing, attention_rows, auroc, binned_error, block_masks, border_contrast, border_patches,
+    centre_prior, layer_tokens, mask_iou, patch_auroc, pca_foreground, region_evidence, smooth_l1, surprise_map,
+    top_fraction, weighted_pool,
 )
 from cospro.models.ijepa import IJEPAEncoder, IJEPAPredictor, IJEPASpec
 
@@ -115,6 +117,76 @@ class MeasurementTests(unittest.TestCase):
         self.assertEqual(auroc(torch.tensor([1.0, 1.0]), torch.tensor([0, 1])), 0.5)
         bins = binned_error(torch.tensor([1, 1, 0, 0]), torch.tensor([0.1, 0.2, 0.3, 0.4]), bins=2)
         self.assertEqual([entry["error"] for entry in bins], [100.0, 0.0])
+
+
+class RoundTwoTests(unittest.TestCase):
+    def foreground_tokens(self):
+        torch.manual_seed(0)
+        grid = 6
+        truth = torch.zeros(3, grid, grid, dtype=torch.bool)
+        truth[:, 2:4, 2:5] = True
+        truth = truth.flatten(1)
+        tokens = 0.1 * torch.randn(3, grid * grid, 8)
+        tokens[truth] += torch.tensor([3.0] + [0.0] * 7)
+        tokens[~truth] += torch.tensor([0.0, 1.0] + [0.0] * 6)
+        return grid, tokens, truth
+
+    def test_label_free_scores_find_a_distinct_object(self):
+        grid, tokens, truth = self.foreground_tokens()
+        for score in (border_contrast(tokens, grid), pca_foreground(tokens, grid)):
+            self.assertTrue((patch_auroc(score, truth, ~truth) > 0.99).all())
+            torch.testing.assert_close(score.mean(dim=1), torch.zeros(3), atol=1e-5, rtol=0)
+            self.assertTrue((mask_iou(top_fraction(score, truth.float().mean().item()), truth) > 0.99).all())
+        self.assertEqual(int(border_patches(grid).sum()), 20)
+        centre = centre_prior(grid, 2)
+        self.assertEqual(tuple(centre.shape), (2, 36))
+        self.assertTrue((centre[:, border_patches(grid)].max() < centre[:, ~border_patches(grid)].max()).item())
+
+    def test_patch_auroc_matches_the_image_auroc(self):
+        torch.manual_seed(1)
+        scores = torch.randn(4, 16)
+        positive = torch.rand(4, 16) > 0.6
+        negative = ~positive
+        negative[0] = False  # no negative patch: NaN
+        per_image = patch_auroc(scores, positive, negative, chunk=3)
+        self.assertTrue(torch.isnan(per_image[0]))
+        for row in range(1, 4):
+            keep = positive[row] | negative[row]
+            self.assertAlmostEqual(float(per_image[row]), auroc(scores[row][keep], positive[row][keep]), places=5)
+
+    def test_top_fraction_and_iou(self):
+        scores = torch.arange(10.0)[None]
+        top = top_fraction(scores, 0.3)
+        self.assertEqual(top.nonzero()[:, 1].tolist(), [7, 8, 9])
+        truth = torch.zeros(1, 10, dtype=torch.bool)
+        truth[0, 8:] = True
+        self.assertAlmostEqual(float(mask_iou(top, truth)), 2 / 3, places=6)
+        self.assertTrue(torch.isnan(mask_iou(top, torch.zeros_like(truth))).all())
+
+    def test_attention_rows_are_distributions(self):
+        encoder = tiny_encoder()
+        queries = torch.tensor([[0, 5], [15, 3]])
+        with torch.no_grad():
+            rows = attention_rows(encoder, torch.randn(2, 3, 28, 28), queries, [1, 3])
+        self.assertEqual(tuple(rows.shape), (2, 2, 2, 16))
+        torch.testing.assert_close(rows.sum(dim=-1), torch.ones(2, 2, 2), atol=1e-5, rtol=0)
+
+    def test_surprise_map_covers_targets(self):
+        encoder, predictor = tiny_encoder(), tiny_predictor()
+        images = torch.randn(2, 3, 28, 28)
+        with torch.no_grad():
+            tokens = encoder.patch_tokens(images)
+            maps = surprise_map(encoder, predictor, images, tokens, torch.Generator().manual_seed(0), draws=3)
+        self.assertEqual(tuple(maps.shape), (2, 16))
+        finite = torch.isfinite(maps)
+        self.assertTrue(finite.any())
+        self.assertTrue((maps[finite] >= 0).all())
+
+    def test_binned_error_takes_shared_edges(self):
+        bins = binned_error(torch.tensor([1, 0, 1]), torch.tensor([0.1, 0.5, 0.9]),
+                            edges=torch.tensor([0.0, 0.2, 0.6, 1.0], dtype=torch.float64))
+        self.assertEqual([entry["images"] for entry in bins], [1, 1, 1])
+        self.assertEqual([entry["error"] for entry in bins], [100.0, 0.0, 100.0])
 
 
 class MaskTests(unittest.TestCase):
