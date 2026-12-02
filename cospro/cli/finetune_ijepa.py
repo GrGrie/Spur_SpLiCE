@@ -1,6 +1,10 @@
-"""Fine-tune the last blocks of a pretrained encoder on Waterbirds and refit its head.
+"""Fine-tune the last blocks of a pretrained encoder on a spurious-correlation dataset and refit its head.
 
     python -m cospro.cli.finetune_ijepa --model ijepa_vith14_in1k --data_folder ~/Datasets --use_wandb
+    python -m cospro.cli.finetune_ijepa --dataset spur_cifar10 --data_folder ~/Datasets --use_wandb
+
+``--dataset`` is Waterbirds by default. Images are resized to the encoder's input size and normalized
+with ImageNet statistics, so 32-pixel Spur-CIFAR10 images reach both encoders at 224 pixels.
 
 The encoder is an official I-JEPA ViT-H/14 or, as the non-JEPA reference, the torchvision ImageNet
 ResNet-50 (``--model resnet50_pretrained``). Two heads are evaluated on the same fine-tuned encoder:
@@ -37,21 +41,21 @@ import torch.nn.functional as F
 from torch.utils.data import DataLoader
 
 from cospro.config.settings import wandb_entity
-from cospro.data.base import dataset_transforms
-from cospro.data.registry import dataset_class
+from cospro.data.base import IMAGENET_MEAN, IMAGENET_STD, LARGE_INPUT_SIZE, dataset_transforms
+from cospro.data.registry import canonical_dataset_name, dataset_class, dataset_names
 from cospro.evaluation.logistic_probe import fit_logistic_probe
 from cospro.methods.partial_finetune import (
     IJEPABackbone, PartialFineTune, ResNetBackbone, held_out_halves, logistic_logits, mean_and_spread,
     parameter_groups, trainable_state, warmup_cosine,
 )
 from cospro.metrics import compute_group_metrics, spurious_group_ids
-from cospro.models.ijepa import IJEPA_MODEL_NAMES, build_ijepa_encoder
+from cospro.models.ijepa import IJEPA_MODEL_NAMES, IJEPA_SPECS, build_ijepa_encoder
 from cospro.models.resnet import build_resnet_encoder
 from cospro.tracking.artifacts import atomic_write_json, run_directory, scratch_binary_directory
 from third_party.wilds_compat import WILDSSubset
 
-DATASET = "waterbirds"
-GROUP_NAMES = ("landbird on land", "landbird on water", "waterbird on land", "waterbird on water")
+#: Waterbirds keeps the group names of earlier runs; other datasets name a group "<class> with <attribute>".
+WATERBIRDS_GROUP_NAMES = ("landbird on land", "landbird on water", "waterbird on land", "waterbird on water")
 TRAIN_SPLITS = ("cb_train", "train", "ds_train")
 REFERENCE_MODELS = ("resnet50_pretrained",)
 #: Seed of the validation split into head-fitting and held-out halves, shared by every run.
@@ -60,6 +64,7 @@ HALVES_SEED = 0
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dataset", type=canonical_dataset_name, default="waterbirds", choices=dataset_names())
     parser.add_argument("--model", default="ijepa_vith14_in1k", choices=(*IJEPA_MODEL_NAMES, *REFERENCE_MODELS))
     parser.add_argument("--ckpt", default="", help="Official I-JEPA checkpoint; empty downloads it to scratch.")
     parser.add_argument("--data_folder", default=os.environ.get("DATA_FOLDER", ""))
@@ -110,15 +115,34 @@ def build_backbone(model: str, checkpoint: str) -> IJEPABackbone | ResNetBackbon
     return ResNetBackbone(encoder, dim)
 
 
-def group_report(predictions: torch.Tensor, labels: torch.Tensor, metadata: torch.Tensor) -> dict:
-    """Average, worst-group and per-group accuracy in percent."""
+def input_size(model: str) -> int:
+    """The image size the encoder takes: 224 for I-JEPA and for the ImageNet ResNet-50."""
 
-    metrics = compute_group_metrics(predictions, labels, metadata, n_groups=len(GROUP_NAMES))
+    return IJEPA_SPECS[model].image_size if model in IJEPA_MODEL_NAMES else LARGE_INPUT_SIZE
+
+
+def group_names(dataset) -> tuple[str, ...]:
+    """Names of the (class, spurious attribute) groups in group-id order: class-major, attribute-minor."""
+
+    if dataset.name == "waterbirds":
+        return WATERBIRDS_GROUP_NAMES
+    spurious_field, target_field = dataset._metadata_fields[:2]
+    attributes = dataset._metadata_map[spurious_field]
+    classes = dataset._metadata_map[target_field]
+    return tuple(f"{label} with {attribute}" for label in classes for attribute in attributes)
+
+
+def group_report(predictions: torch.Tensor, labels: torch.Tensor, metadata: torch.Tensor,
+                 names: tuple[str, ...]) -> dict:
+    """Average, worst-group and per-group accuracy in percent; worst-group over non-empty groups."""
+
+    metrics = compute_group_metrics(predictions, labels, metadata, n_groups=len(names))
     return {
         "accuracy": round(100 * metrics.average, 2),
         "worst_group_accuracy": round(100 * metrics.worst_group, 2),
         "group_accuracy": {name: round(100 * float(value), 2)
-                           for name, value in zip(GROUP_NAMES, metrics.group_accuracy)},
+                           for name, value, count in zip(names, metrics.group_accuracy, metrics.group_counts)
+                           if count > 0},
     }
 
 
@@ -187,17 +211,18 @@ def evaluate_heads(model, dfr_train, evaluation: dict, args) -> dict:
     dfr_features, _, dfr_labels, _ = extract(model, dfr_train, args)
     parameters: dict = {}
     val_features, _, val_labels, _ = sets["val"]
-    _, convergence = fit_logistic_probe(dfr_features, dfr_labels, val_features, val_labels, num_classes=2,
+    _, convergence = fit_logistic_probe(dfr_features, dfr_labels, val_features, val_labels,
+                                        num_classes=args.num_classes,
                                         l2=args.dfr_l2, parameters=parameters)
     reports: dict = {"finetuned_head": {}, "dfr_head": {}, "dfr_converged": convergence["converged"]}
     for split, (features, logits, labels, metadata) in sets.items():
-        reports["finetuned_head"][split] = group_report(logits.argmax(dim=1), labels, metadata)
+        reports["finetuned_head"][split] = group_report(logits.argmax(dim=1), labels, metadata, args.group_names)
         reports["dfr_head"][split] = group_report(logistic_logits(parameters, features).argmax(dim=1),
-                                                  labels, metadata)
+                                                  labels, metadata, args.group_names)
     return reports
 
 
-def summarize(records: list[dict]) -> dict:
+def summarize(records: list[dict], names: tuple[str, ...]) -> dict:
     """Mean and standard deviation of every head's accuracy and WGA over the reported epochs."""
 
     summary: dict = {}
@@ -209,7 +234,7 @@ def summarize(records: list[dict]) -> dict:
             }
             summary[head][split]["group_accuracy"] = {
                 name: mean_and_spread([record[head][split]["group_accuracy"][name] for record in records])["mean"]
-                for name in GROUP_NAMES
+                for name in names if name in records[0][head][split]["group_accuracy"]
             }
     return summary
 
@@ -221,17 +246,18 @@ def main(argv: list[str] | None = None) -> Path:
     identity = {"study": args.study, "seed": args.seed, "arm": args.model, "attempt_id": args.attempt_id}
     print(f"[results] Run JSON: {output_dir / 'run.json'}", flush=True)
 
-    adapter_class = dataset_class(DATASET)
-    dataset = adapter_class(str(args.data_folder))
-    _, train_transform, eval_transform = dataset_transforms(adapter_class.image_size, adapter_class.mean,
-                                                            adapter_class.std)
+    adapter_class = dataset_class(args.dataset)
+    dataset = adapter_class.from_config(adapter_class.Config(root_dir=str(args.data_folder)))
+    args.num_classes = adapter_class.num_classes
+    args.group_names = group_names(dataset)
+    _, train_transform, eval_transform = dataset_transforms(input_size(args.model), IMAGENET_MEAN, IMAGENET_STD)
     train = dataset.get_subset(args.train_split, transform=train_transform)
     dfr_train, evaluation, description = evaluation_sets(dataset, eval_transform, args)
     generator = torch.Generator().manual_seed(args.seed)
     loader = DataLoader(train, batch_size=args.batch_size, shuffle=True, drop_last=True, generator=generator,
                         num_workers=args.num_workers, pin_memory=args.device.startswith("cuda"))
 
-    model = PartialFineTune(build_backbone(args.model, args.ckpt), num_classes=2,
+    model = PartialFineTune(build_backbone(args.model, args.ckpt), num_classes=args.num_classes,
                             trainable_blocks=args.trainable_blocks,
                             gradient_checkpointing=args.gradient_checkpointing).to(args.device)
     trainable = sum(parameter.numel() for parameter in model.parameters() if parameter.requires_grad)
@@ -250,9 +276,10 @@ def main(argv: list[str] | None = None) -> Path:
     if args.use_wandb:
         import wandb
 
-        run = wandb.init(project=args.wandb_name, entity=args.entity, config=vars(args),
-                         name=f"{args.model}_ft{args.trainable_blocks}_e{args.epochs}_lr{args.lr:g}_S{args.seed}",
-                         tags=["ijepa_finetune", args.train_split, f"dfr_{args.dfr_split}"])
+        config = {key: value for key, value in vars(args).items() if key != "group_names"}
+        run = wandb.init(project=args.wandb_name, entity=args.entity, config=config,
+                         name=f"{args.dataset}_{args.model}_ft{args.trainable_blocks}_e{args.epochs}_lr{args.lr:g}_S{args.seed}",
+                         tags=["ijepa_finetune", args.dataset, args.train_split, f"dfr_{args.dfr_split}"])
 
     history, reported, step, start = [], [], 0, time.time()
     first_reported = args.epochs - args.report_last + 1
@@ -266,7 +293,7 @@ def main(argv: list[str] | None = None) -> Path:
             val = heads["finetuned_head"]["val"]
         else:
             _, logits, labels, metadata = extract(model, evaluation["val"], args)
-            val = group_report(logits.argmax(dim=1), labels, metadata)
+            val = group_report(logits.argmax(dim=1), labels, metadata, args.group_names)
             record["finetuned_head"] = {"val": val}
         history.append(record)
         line = (f"[epoch {epoch}/{args.epochs}] loss {train_stats['loss']:.4f} train acc {train_stats['accuracy']:.2f} "
@@ -291,11 +318,11 @@ def main(argv: list[str] | None = None) -> Path:
                     "state_dict": trainable_state(model)}, checkpoint_path)
         print(f"[INFO] Saved trained parameters to {checkpoint_path}", flush=True)
 
-    summary = summarize(reported)
+    summary = summarize(reported, args.group_names)
     headline = "test" if args.final_test else "val"
     payload = {
         "schema": "ijepa-finetune-v2",
-        "config": {key: value for key, value in vars(args).items() if key != "entity"},
+        "config": {key: value for key, value in vars(args).items() if key not in ("entity", "group_names")},
         "evaluation": description,
         "train_images": len(train),
         "trainable_parameters": trainable,
