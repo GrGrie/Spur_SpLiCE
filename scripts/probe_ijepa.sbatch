@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Linear probe of a frozen, officially pretrained I-JEPA encoder (arXiv:2301.08243) on Waterbirds.
+# Linear probe of a frozen, officially pretrained I-JEPA encoder (arXiv:2301.08243) on Waterbirds
+# or another registered dataset. DATASET=spur_cifar10 resizes its 32-pixel images to 224 pixels.
 #
 # The first run downloads the official checkpoint (about 10 GB) to
 # ${SPUR_SPLICE_SCRATCH_ROOT}/pretrained/ijepa/; later runs reuse it. The probe is the project's
@@ -8,6 +9,7 @@
 #   sbatch scripts/probe_ijepa.sbatch                      # ViT-H/14 IN-1k, val split
 #   sbatch scripts/probe_ijepa.sbatch --final_test         # test split
 #   MODEL=ijepa_vith14_in22k sbatch scripts/probe_ijepa.sbatch
+#   DATASET=spur_cifar10 sbatch scripts/probe_ijepa.sbatch --final_test
 #   sbatch scripts/probe_ijepa.sbatch --final_test --train_set_linear_layer cb_train
 #       # probe on equal classes with train's background correlation (1057/56/56/1057 images)
 #
@@ -31,7 +33,8 @@ source scripts/announce_results.sh
 
 MODEL="${MODEL:-ijepa_vith14_in1k}"
 SEED="${SEED:-0}"
-STUDY="ijepa_waterbirds"
+DATASET="${DATASET:-waterbirds}"
+STUDY="ijepa_${DATASET}"
 ATTEMPT_ID="job${SLURM_JOB_ID:-local}"
 RESULT_DIR="outputs/seeds/${STUDY}/seed_$(printf '%02d' "${SEED}")/${MODEL}/${ATTEMPT_ID}"
 
@@ -41,7 +44,7 @@ announce_results "${RESULT_DIR}/probe_features_epoch_0_<train split>_<eval split
   "W&B: the run link printed by wandb below"
 
 "${PYTHON_BIN}" -u -m cospro.cli.linear_probe \
-  --dataset waterbirds \
+  --dataset "${DATASET}" \
   --data_folder "${DATA_FOLDER}" \
   --model "${MODEL}" \
   --seed "${SEED}" \

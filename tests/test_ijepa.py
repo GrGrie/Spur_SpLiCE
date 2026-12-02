@@ -62,3 +62,25 @@ class IJEPAEncoderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class IJEPAProbeInputTests(unittest.TestCase):
+    def test_probe_resizes_small_datasets_and_uses_imagenet_statistics(self):
+        from PIL import Image
+
+        from cospro.data.base import IMAGENET_MEAN, IMAGENET_STD, dataset_transforms
+        from cospro.data.spur_cifar10 import SpurCIFAR10Dataset
+        from cospro.evaluation.probe import encoder_input
+
+        settings = encoder_input(IJEPAEncoder(TINY))
+        self.assertEqual(settings, {"image_size": 28, "mean": IMAGENET_MEAN, "std": IMAGENET_STD})
+        config = SpurCIFAR10Dataset.Config(**settings)
+        eval_transform = dataset_transforms(config.image_size, config.mean, config.std)[2]
+        image = eval_transform(Image.new("RGB", (32, 32), (124, 116, 104)))
+        self.assertEqual(tuple(image.shape), (3, 28, 28))
+        self.assertLess(image.abs().max().item(), 0.02)
+
+    def test_resnet_probe_keeps_dataset_input(self):
+        from cospro.evaluation.probe import encoder_input
+
+        self.assertEqual(encoder_input(torch.nn.Identity()), {})

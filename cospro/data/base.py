@@ -54,6 +54,10 @@ class DatasetConfig:
     train_split: str = "ds_train"
     eval_split: str = "val"
     ssl_crop_min: float = 0.2
+    #: Normalization statistics of the encoder; None uses the dataset's own. A pretrained encoder
+    #: such as I-JEPA expects the statistics it was trained with.
+    mean: tuple[float, float, float] | None = None
+    std: tuple[float, float, float] | None = None
 
 
 class SpuriousDataset(WILDSDataset):
@@ -219,7 +223,8 @@ def build_loader(
     if role not in LOADER_ROLES:
         raise ValueError(f"Unsupported loader role {role!r}. Roles: {list(LOADER_ROLES)}")
     ssl_transform, probe_train_transform, eval_transform = dataset_transforms(
-        config.image_size, dataset_class.mean, dataset_class.std, ssl_crop_min=config.ssl_crop_min,
+        config.image_size, config.mean or dataset_class.mean, config.std or dataset_class.std,
+        ssl_crop_min=config.ssl_crop_min,
     )
     dataset = dataset_class.from_config(config) if dataset is None else dataset
     if role == "ssl":

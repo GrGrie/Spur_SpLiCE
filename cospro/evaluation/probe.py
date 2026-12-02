@@ -312,6 +312,21 @@ def spurious_attribute_metrics(
     }
 
 
+def encoder_input(encoder) -> dict:
+    """Image size and normalization a pretrained encoder expects; empty for the project's ResNets.
+
+    I-JEPA takes 224-pixel images normalized with ImageNet statistics, so a 32-pixel dataset such as
+    Spur-CIFAR10 is resized to 224 pixels before it reaches the encoder.
+    """
+
+    from cospro.data.base import IMAGENET_MEAN, IMAGENET_STD
+    from cospro.models.ijepa import IJEPAEncoder
+
+    if isinstance(encoder, IJEPAEncoder):
+        return {"image_size": encoder.spec.image_size, "mean": IMAGENET_MEAN, "std": IMAGENET_STD}
+    return {}
+
+
 def evaluate_probe(encoder, dataset, options: ProbeOptions, *, feature_dim: int) -> ProbeResult:
     """Measure a frozen encoder with a linear probe. Writes nothing and logs nothing."""
 
@@ -320,6 +335,7 @@ def evaluate_probe(encoder, dataset, options: ProbeOptions, *, feature_dim: int)
         root_dir=options.data_folder,
         train_split=options.train_split,
         eval_split=options.eval_split,
+        **encoder_input(encoder),
     )
     # ProbeOptions carries the seed and the worker count make_dataloader_kwargs reads.
     train_loader, eval_loader = build_probe_loaders(
