@@ -155,7 +155,7 @@ and uses no hand-crafted augmentations. Figure~\ref{fig:arch} shows the three ne
   \node[pred] (prd) at (10.3,1.9) {predictor $g_\phi$\\(narrow ViT)};
   \node[box, minimum width=23mm] (loss) at (14.0,0.85) {$\mathcal{L}$: distance of\\$\hat s_{y}$ and $s_{y}$\\on target patches};
   \draw[arr] (2.5,1.9) -- node[above, font=\scriptsize, pos=0.42]{context patches} (ctx);
-  \draw[arr] (2.5,0.2) -- node[below, font=\scriptsize, pos=0.42]{full image} (tar.west);
+  \draw[arr] (2.5,0.2) -- node[above, font=\scriptsize, pos=0.42]{full image} (tar.west);
   \draw[arr] (ctx) -- node[above, font=\scriptsize]{$s_x$} (prd);
   \node[font=\scriptsize, align=center, above=1mm of prd] {mask tokens + positions of $B_i$};
   \draw[arr] (prd.east) -- node[above right, font=\scriptsize]{$\hat s_{y}(i)$} (loss);
@@ -616,7 +616,8 @@ the 51\,\% of the background alone, and the background read from bird tokens ris
 \item \textbf{Seam shortcut.} A pasted region has hard edges and foreign statistics, so the encoder can learn to
   recognise swapped patches and stop attending to them. That satisfies the loss on swapped images and leaves
   attention on natural images unchanged. The token-removal variant of R1 (drop $R$ with the attention key mask,
-  as in round 2) gives no seam to detect and is the next run.
+  as in round 2) gives no seam to detect and is the next run (\texttt{--inv\_mode drop}, the launcher's
+  default).
 \item \textbf{Smoother representation.} With $\lambda=1$ the I-JEPA loss falls to 0.12, against 0.18 for the
   control. An encoder whose tokens vary less is easier both to predict and to keep invariant. The per-token
   variance and effective rank of the R1 checkpoint test this; a lower rank with unchanged class information in
@@ -763,9 +764,11 @@ sbatch scripts/ijepa_spurious_diagnostics.sbatch --final_test --dataset metashif
 # Round 2 (Waterbirds)
 sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
 MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test
-# R1 (Waterbirds IN-1k): control and region swap
-WEIGHT=0 sbatch scripts/ijepa_r1.sbatch --final_test
-WEIGHT=1 sbatch scripts/ijepa_r1.sbatch --final_test
+# R1 (Waterbirds IN-1k): control, region swap and token removal (next run)
+MODE=swap WEIGHT=0 sbatch scripts/ijepa_r1.sbatch --final_test
+MODE=swap WEIGHT=1 sbatch scripts/ijepa_r1.sbatch --final_test
+WEIGHT=0 sbatch scripts/ijepa_r1.sbatch --final_test   # control, logs token spread
+WEIGHT=1 sbatch scripts/ijepa_r1.sbatch --final_test   # R1 by token removal
 # Spur-CIFAR10: frozen probes and fine-tuning
 DATASET=spur_cifar10 sbatch scripts/probe_ijepa.sbatch
 DATASET=spur_cifar10 sbatch scripts/probe_ijepa.sbatch --final_test

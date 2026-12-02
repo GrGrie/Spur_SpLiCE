@@ -104,6 +104,35 @@ class ContinuedModelTests(unittest.TestCase):
         loss, _ = model.r1_loss(images, region, torch.arange(2), 1, "self", model.target_tokens(images))
         self.assertLess(float(loss), 1e-6)
 
+    def test_drop_mode_ignores_the_pixels_of_the_removed_region(self):
+        model = ContinuedIJEPA(*tiny_world(), trainable_blocks=1).eval()
+        torch.manual_seed(1)
+        images = torch.randn(2, 3, 28, 28)
+        region = torch.zeros(2, 16, dtype=torch.bool)
+        region[:, 5] = True  # patch at row 1, column 1 of the 4x4 grid
+        altered = images.clone()
+        altered[:, :, 7:14, 7:14] = torch.randn(2, 3, 7, 7)
+        teacher = model.target_tokens(images)
+        loss, share = model.r1_loss(images, region, torch.arange(2), 0, "target", teacher, mode="drop")
+        same, _ = model.r1_loss(altered, region, torch.arange(2), 0, "target", teacher, mode="drop")
+        swapped, _ = model.r1_loss(altered, region, torch.tensor([1, 0]), 0, "target", teacher, mode="swap")
+        self.assertAlmostEqual(share, 15 / 16)
+        self.assertAlmostEqual(float(loss), float(same), places=6)
+        self.assertNotAlmostEqual(float(loss), float(swapped), places=4)
+        with self.assertRaises(ValueError):
+            model.r1_loss(images, region, torch.arange(2), 0, "target", teacher, mode="blur")
+
+    def test_representation_stats_detect_collapse(self):
+        from cospro.methods.context_invariance import representation_stats
+
+        torch.manual_seed(0)
+        spread = representation_stats(torch.randn(8, 16, 32))
+        collapsed = representation_stats(torch.ones(8, 16, 32) + 1e-4 * torch.randn(8, 16, 1))
+        self.assertGreater(spread["token_rank"], 20)
+        self.assertLess(collapsed["token_rank"], 1.5)
+        self.assertLess(collapsed["token_std"], 1e-3)
+        self.assertGreater(spread["image_std"], collapsed["image_std"])
+
     def test_saved_state_round_trips(self):
         model = ContinuedIJEPA(*tiny_world(), trainable_blocks=2)
         with torch.no_grad():
@@ -210,6 +239,15 @@ class EndToEndTests(unittest.TestCase):
                 self.assertIsNone(control["start"])
                 self.assertIsNone(control["checkpoint"])
                 self.assertGreater(control["history"][0]["train"]["inv_loss"], 0)  # measured, not trained
+
+                dropped = continued_cli.main(common + ["--epochs", "1", "--batch_size", "8", "--trainable_blocks", "1",
+                                                       "--inv_mode", "drop", "--no-eval_start",
+                                                       "--no-save_checkpoint", "--stats_images", "16"])
+                dropped = json.loads(dropped.read_text())
+                self.assertEqual(dropped["arm"], "ijepa_vith14_in1k_r1_w1_drop")
+                self.assertEqual(dropped["config"]["inv_margin"], 0)
+                self.assertGreater(dropped["final"]["token_rank"], 1)
+                self.assertTrue(np.isfinite(dropped["history"][0]["train"]["inv_loss"]))
             finally:
                 for module, name, value in originals:
                     setattr(module, name, value)

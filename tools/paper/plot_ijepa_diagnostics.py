@@ -480,17 +480,26 @@ def cifar_table(probes: dict[str, dict]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def r1_runs() -> dict[float, dict]:
-    """Newest R1 run per invariance weight."""
+def r1_label(config: dict) -> str:
+    """Legend and table label of an R1 run: the control, or R1 with its mode and weight."""
 
-    runs: dict[float, dict] = {}
-    for path in sorted(R1_RUNS.glob("*/*/run.json")):
+    weight = float(config["inv_weight"])
+    if weight == 0:
+        return "control ($\\lambda=0$)"
+    return f"R1 {config.get('inv_mode', 'swap')} ($\\lambda={weight:g}$)"
+
+
+def r1_runs() -> dict[str, dict]:
+    """Newest R1 run per label (control, R1 swap, R1 drop, per weight); runs sort by job id."""
+
+    runs: dict[str, dict] = {}
+    for path in sorted(R1_RUNS.glob("*/*/run.json"), key=lambda path: path.parent.name):
         data = json.loads(path.read_text())
-        runs[float(data["config"]["inv_weight"])] = data
-    return dict(sorted(runs.items()))
+        runs[r1_label(data["config"])] = data
+    return dict(sorted(runs.items(), key=lambda item: (float(item[1]["config"]["inv_weight"]) > 0, item[0])))
 
 
-def plot_r1(plt, runs: dict[float, dict]) -> None:
+def plot_r1(plt, runs: dict[str, dict]) -> None:
     panels = [
         ("worst-group accuracy (%)", [("worst_group_accuracy", "biased probe", "-"),
                                      ("worst_group_accuracy_balanced", "balanced probe", "--")]),
@@ -499,23 +508,23 @@ def plot_r1(plt, runs: dict[float, dict]) -> None:
     ]
     figure, axes = plt.subplots(1, 3, figsize=(11.5, 3.0))
     for axis, (ylabel, series) in zip(axes[:2], panels):
-        for index, (weight, run) in enumerate(runs.items()):
+        for index, (label, run) in enumerate(runs.items()):
             epochs = [entry["epoch"] for entry in run["evaluations"]]
             for key, name, style in series:
                 axis.plot(epochs, [entry["headline"][key] for entry in run["evaluations"]], style, marker="o",
                           markersize=3.5, linewidth=1.6, color=PALETTE[index],
-                          label=f"$\\lambda$={weight:g}: {name}")
+                          label=f"{label}: {name}")
         axis.set_xlabel("continued-pretraining epoch")
         axis.set_ylabel(ylabel)
         quiet(axis)
         axis.legend(frameon=False, fontsize=6)
     axis = axes[2]
-    for index, (weight, run) in enumerate(runs.items()):
+    for index, (label, run) in enumerate(runs.items()):
         epochs = [entry["epoch"] for entry in run["history"]]
         axis.plot(epochs, [entry["train"]["ijepa_loss"] for entry in run["history"]], "-", linewidth=1.6,
-                  color=PALETTE[index], label=f"$\\lambda$={weight:g}: I-JEPA loss")
+                  color=PALETTE[index], label=f"{label}: I-JEPA loss")
         axis.plot(epochs, [entry["train"]["inv_loss"] for entry in run["history"]], "--", linewidth=1.6,
-                  color=PALETTE[index], label=f"$\\lambda$={weight:g}: invariance loss")
+                  color=PALETTE[index], label=f"{label}: invariance loss")
     axis.set_xlabel("continued-pretraining epoch")
     axis.set_ylabel("training loss")
     axis.set_ylim(bottom=0)
@@ -526,14 +535,13 @@ def plot_r1(plt, runs: dict[float, dict]) -> None:
     plt.close(figure)
 
 
-def r1_table(runs: dict[float, dict]) -> str:
+def r1_table(runs: dict[str, dict]) -> str:
     keys = ("worst_group_accuracy", "worst_group_accuracy_balanced", "border_contrast_wga", "bird_alone_wga",
             "class_from_background", "class_from_background_alone", "background_from_bird")
     lines = []
     first = next(iter(runs.values()))["start"]
     lines.append("official checkpoint & " + " & ".join(f"{first[key]:.1f}" for key in keys) + r" \\")
-    for weight, run in runs.items():
-        label = "control ($\\lambda=0$)" if weight == 0 else f"R1 ($\\lambda={weight:g}$)"
+    for label, run in runs.items():
         lines.append(f"{label} & " + " & ".join(f"{run['final'][key]:.1f}" for key in keys) + r" \\")
     return "\n".join(lines) + "\n"
 

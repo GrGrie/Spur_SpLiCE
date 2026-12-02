@@ -1,0 +1,295 @@
+% Short version of ijepa_diagnostics.tex: the main idea, I-JEPA's architecture, what goes wrong on spurious
+% data and the regularizers that address it. Reads the same figures/ as the full report.
+% Figures: python -m tools.paper.plot_ijepa_diagnostics
+% Build:   tectonic ijepa_summary.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{inkblue}{HTML}{2a78d6}
+\definecolor{inkorange}{HTML}{eb6834}
+\definecolor{inkgreen}{HTML}{1baf7a}
+\definecolor{boxgray}{HTML}{f3f4f6}
+\definecolor{muted}{HTML}{8a8f98}
+
+\captionsetup{font=small,labelfont=bf}
+\setlist{itemsep=2pt,topsep=3pt}
+\graphicspath{{figures/}}
+\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
+\newcommand{\takeaway}[1]{\par\smallskip\noindent\colorbox{boxgray}{\parbox{\dimexpr\linewidth-2\fboxsep}{\small #1}}\par\smallskip}
+
+\title{\textbf{I-JEPA on data with a spurious attribute}\\[3pt]
+\large Main takeaways: what goes wrong, why and how to fix it}
+\author{Grigory}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\takeaway{\textbf{In one paragraph.} Frozen I-JEPA features contain the object, but a linear head trained on
+biased data reads the spurious background instead: on Waterbirds its worst-group accuracy (WGA) is 32--53\,\%,
+against 78--89\,\% for the same features with a head trained on group-balanced data. The cause lies in I-JEPA's
+objective. Its tokens describe the whole scene, so every background token also carries the bird class and every
+bird token carries the background; the background, the larger and earlier-learned feature, dominates. We
+therefore continue pretraining from the official checkpoint with label-free regularizers that make tokens
+local. Plain continued pretraining already adds 4--5 WGA points. The first regularizer, by region swap,
+satisfies its own loss and still fails, most likely through a shortcut; its seam-free version by token removal
+is implemented and is the next run. The full report (\texttt{ijepa\_diagnostics.pdf}) holds every measurement.}
+
+% =============================================================================================================
+\section{The question}
+
+Waterbirds labels each image as a land bird or a water bird; in training, 95\,\% of land birds stand on land and
+95\,\% of water birds on water. A model that uses the background fails on the two minority groups (land bird on
+water, water bird on land). We measure this with \textbf{worst-group accuracy} (WGA), the accuracy on the worst of
+the four (class, background) groups. Two linear heads read the same frozen features:
+\begin{itemize}[leftmargin=*]
+\item a \textbf{biased} head, trained on data with the correlation (the realistic setting);
+\item a \textbf{balanced} head, trained on equal group sizes (shows what the features hold).
+\end{itemize}
+
+\begin{table}[h]
+\centering\small
+\caption{Waterbirds test WGA\,/\,average accuracy (\%), three seeds. The gap between the first and third column
+is information the features hold and a biased head ignores.}
+\begin{tabular}{lccc}
+\toprule
+Encoder & Frozen, biased & Fine-tuned, biased & Frozen, balanced (DFR) \\
+\midrule
+I-JEPA ViT-H/14, ImageNet-1k & 32.2 / 67.0 & 54.3 / 78.8 & 77.5 / 81.0 \\
+I-JEPA ViT-H/14, ImageNet-22k & 53.1 / 77.1 & 63.9 / 83.9 & 88.8 / 90.7 \\
+ResNet-50, supervised & 50.4 / 76.2 & 61.2 / 81.2 & 81.1 / 85.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent I-JEPA has not been evaluated on spurious-correlation benchmarks. Its IN-1k model is the least robust
+of the three encoders with a biased head, yet close to the others with a balanced one.
+
+% =============================================================================================================
+\section{I-JEPA in one figure}
+
+I-JEPA (Assran et al., CVPR 2023) learns by predicting the \emph{representations} of hidden image blocks from a
+visible context block. It reconstructs no pixels and uses no hand-crafted augmentations.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw, rounded corners=2pt, minimum height=9mm, align=center, fill=white},
+  enc/.style={box, fill=inkblue!12, minimum width=27mm},
+  tgt/.style={box, fill=inkorange!14, minimum width=27mm},
+  pred/.style={box, fill=inkgreen!14, minimum width=27mm},
+  arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \begin{scope}
+    \draw[fill=gray!8] (0,0) rectangle (2.4,2.4);
+    \foreach \i in {0.3,0.6,...,2.1} {\draw[gray!35] (\i,0) -- (\i,2.4); \draw[gray!35] (0,\i) -- (2.4,\i);}
+    \fill[inkblue!25, opacity=0.8] (0.0,0.0) rectangle (2.4,2.4);
+    \fill[white] (0.3,1.5) rectangle (1.2,2.1);
+    \fill[white] (1.5,0.3) rectangle (2.1,1.2);
+    \draw[inkorange, very thick] (0.3,1.5) rectangle (1.2,2.1);
+    \draw[inkorange, very thick] (1.5,0.3) rectangle (2.1,1.2);
+    \node[font=\scriptsize] at (1.2,-0.35) {image $\to$ $16{\times}16$ patches};
+    \node[font=\scriptsize, inkorange] at (0.75,2.6) {target blocks};
+    \node[font=\scriptsize, inkblue!80!black] at (1.2,0.15) {context};
+  \end{scope}
+  \node[enc] (ctx) at (6.0,1.9) {context encoder\\(ViT-H/14)};
+  \node[tgt] (tar) at (6.0,-0.2) {target encoder\\(EMA of context enc.)};
+  \node[pred] (prd) at (10.3,1.9) {predictor\\(narrow ViT)};
+  \node[box, minimum width=23mm] (loss) at (13.9,0.85) {loss: predicted\\vs.\ target tokens\\of hidden blocks};
+  \draw[arr] (2.5,1.9) -- node[above, font=\scriptsize, pos=0.42]{visible patches} (ctx);
+  \draw[arr] (2.5,0.2) -- node[above, font=\scriptsize, pos=0.42]{full image} (tar.west);
+  \draw[arr] (ctx) -- node[above, font=\scriptsize]{tokens} (prd);
+  \node[font=\scriptsize, above=1mm of prd] {+ positions of the hidden blocks};
+  \draw[arr] (prd.east) -- (loss);
+  \draw[arr] (tar.east) -- node[below right, font=\scriptsize]{no gradient} (loss);
+  \draw[arr, dashed, muted] (ctx.south) -- node[right, font=\scriptsize]{EMA} (tar.north);
+\end{tikzpicture}
+\caption{I-JEPA. The predictor fills in the target encoder's tokens of four hidden blocks (15--20\,\% of the image
+each) from the context encoder's tokens of the rest. The target encoder sees the whole image and follows the
+context encoder by a moving average. Downstream tasks read the target encoder's patch tokens, averaged into one
+image vector. The released models are ViT-H/14 (32 blocks, 630M parameters, 256 patch tokens, no class token).}
+\label{fig:arch}
+\end{figure}
+
+\noindent Two properties of this objective matter for spurious correlations:
+\begin{enumerate}[leftmargin=*]
+\item \textbf{The prediction target is itself a scene summary.} A target token comes from an encoder that
+  attends to the whole image. Nothing asks it to describe its own patch, and a token that summarizes the scene is
+  easier to predict from any context.
+\item \textbf{Every patch counts alike.} Hidden blocks fall anywhere, so each region receives training signal in
+  proportion to its area. On Waterbirds the bird covers 13\,\% of the image; the background receives 75\,\% of the
+  training signal.
+\end{enumerate}
+
+% =============================================================================================================
+\section{What goes wrong: three flaws}
+
+We tested five hypotheses with measurements that read no labels; labels only fit the linear probes and split the
+results by group. CUB segmentation masks tell which patches show the bird. Three flaws survive.
+
+\paragraph{A. Tokens describe the whole scene (strongest).} A probe on background-only tokens predicts
+the bird class at 81\,/\,89\,\% (IN-1k\,/\,IN-22k), almost as well as bird tokens (85\,/\,92\,\%). Bird tokens
+predict the background at 88\,/\,82\,\%. When the bird is removed from the input, background tokens drop to
+51\,\%, chance level: the class reaches them only through attention. Presenting the bird alone raises the biased
+head's WGA by 14\,/\,13 points, the upper bound of a fix that makes tokens local (Figure~\ref{fig:isolation}).
+
+\paragraph{B. The background is the cheap, large feature.} It is linearly readable at 91\,\% from block 8 on; the
+bird class appears only in blocks 24--32. Averaging tokens into one vector lets the larger region outvote the
+smaller: the minority-group error is 1.8--2.4 times higher for the smallest quarter of birds than for the largest.
+
+\paragraph{C. The objective rewards the co-occurrence.} Predicting a region from its surroundings is I-JEPA's
+task, and on this data the background predicts the bird. From the background alone, the predictor imagines a
+water bird 17--20 points more often on water than on land.
+
+\paragraph{Ruled out.} Reading an earlier block (the last is best) and up-weighting images by I-JEPA's own
+prediction error (it does not flag minority images, AUROC 0.46--0.53).
+
+\begin{figure}[h]
+\centering
+\IfFileExists{figures/isolation.pdf}{\includegraphics[width=\linewidth]{isolation}}{}
+\caption{WGA of the biased (left) and balanced (right) head when it reads the whole image, the bird's patches
+of the whole image or the bird presented alone. Bird patches of the whole image already carry background; only
+removing the background from the input lifts the biased head by 13--14 points.}
+\label{fig:isolation}
+\end{figure}
+
+% =============================================================================================================
+\section{How to fix it: label-free regularizers}
+
+All proposals continue pretraining from the official checkpoint on unlabelled training images and add a term to
+the I-JEPA loss. None needs class or background labels. The \textbf{control} continues pretraining with the I-JEPA
+loss alone, which separates the regularizer's effect from adaptation to the dataset.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{6.6cm}>{\raggedright\arraybackslash}p{1.1cm}>{\raggedright\arraybackslash}p{3.6cm}}
+\toprule
+Regularizer & Idea & Flaw & Status \\
+\midrule
+\textbf{R1} context invariance & Take a random region $R$ away; tokens outside $R$ must stay what the teacher
+computes on the full image. A token that only describes its own patch passes. & A, C & swap version run;
+token-removal version next \\
+\textbf{R2} object-aware targets & Weight each hidden patch by a label-free foreground score (border contrast of
+I-JEPA's own tokens), so the object's share of the signal no longer follows its area. & B & planned \\
+\textbf{R3} recombination & Paste the estimated object onto other images' backgrounds and train on the composites:
+pairings the data lacks. & C & needs sharper masks \\
+\textbf{R4} register tokens & Extra learnable tokens give the scene summary a place outside the patch tokens. &
+A & add to R1 if needed \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Two ways to take $R$ away in R1:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \newcommand{\grid}[2]{%
+    \begin{scope}[shift={#1}]
+      \fill[#2] (0,0) rectangle (2,2);
+      \foreach \i in {0.5,1,1.5} {\draw[white] (\i,0) -- (\i,2); \draw[white] (0,\i) -- (2,\i);}
+      \draw[gray] (0,0) rectangle (2,2);
+    \end{scope}}
+  \grid{(0,0)}{inkblue!30}
+  \node at (1,-0.3) {original image};
+  \grid{(3.8,0)}{inkblue!30}
+  \fill[inkorange!45] (4.3,0.5) rectangle (5.3,1.5);
+  \draw[inkorange, very thick] (4.3,0.5) rectangle (5.3,1.5);
+  \node[align=center] at (4.8,-0.5) {\textbf{swap}: $R$ shows\\another image (hard edges)};
+  \grid{(7.6,0)}{inkblue!30}
+  \fill[white] (8.1,0.5) rectangle (9.1,1.5);
+  \draw[inkorange, very thick, dashed] (8.1,0.5) rectangle (9.1,1.5);
+  \draw[inkorange] (8.1,0.5) -- (9.1,1.5) (8.1,1.5) -- (9.1,0.5);
+  \node[align=center] at (8.6,-0.5) {\textbf{drop}: $R$'s tokens\\removed (no edges)};
+  \node[align=left, anchor=west] at (10.2,1.0) {In both: tokens outside $R$\\must match the teacher's\\tokens of the original image.};
+\end{tikzpicture}
+\caption{R1 by region swap and by token removal. Token removal is how the I-JEPA context encoder already sees
+masked images and how round 2 isolated the bird.}
+\end{figure}
+
+% =============================================================================================================
+\section{Results so far}
+
+\paragraph{R1 by region swap (Waterbirds, IN-1k, 20 epochs).}
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Test WGA of the biased (cb) and balanced (ds) head, of a label-free object readout (border contrast) and of
+the bird presented alone; probe accuracy of the class from background tokens (goal: toward 51\,\%) and of the
+background from bird tokens (goal: lower).}
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{2}{c}{WGA} & WGA, border & WGA, bird & \multicolumn{2}{c}{class from background} & background \\
+\cmidrule(lr){2-3}\cmidrule(lr){6-7}
+run & cb & ds & contrast & alone & in image & alone & from bird \\
+\midrule
+\IfFileExists{figures/r1_rows.tex}{\rawinput{figures/r1_rows.tex}}{}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{itemize}[leftmargin=*]
+\item \textbf{Continued pretraining alone helps}: +4.5 WGA points for the biased head, +5.3 for the balanced one.
+  This control is the new baseline.
+\item \textbf{R1 by swap fails while meeting its own loss}: the invariance loss falls from 0.18 to 0.04, yet WGA
+  ends 1--3 points below the start and bird tokens read the background better (93\,\%). The likely shortcut: the
+  encoder learns to recognise pasted regions by their edges and ignores them, leaving its attention on natural
+  images unchanged. A second possibility is a smoother, partly collapsed representation; the I-JEPA loss also
+  falls unusually far (0.12 against 0.18).
+\item \textbf{Next run: R1 by token removal}, now implemented. It has no edge to detect, and every evaluation
+  logs the spread (standard deviation and effective rank) of the tokens to rule out collapse.
+\end{itemize}
+
+\paragraph{Spur-CIFAR10 (frozen IN-1k).} A coloured line through the middle of each CIFAR-10 image marks the class
+in 95\,\% of training images (ten classes, ten colours, 100 groups).
+
+\begin{table}[h]
+\centering\small
+\caption{Spur-CIFAR10, frozen I-JEPA IN-1k. Aligned: groups whose line colour matches the class; misaligned: the
+other 90. Line colour: accuracy of a probe that reads the colour (chance 10\,\%).}
+\begin{tabular}{llccccc}
+\toprule
+head & split & accuracy & WGA & aligned & misaligned & line colour \\
+\midrule
+\IfFileExists{figures/cifar_rows.tex}{\rawinput{figures/cifar_rows.tex}}{}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\noindent The biased head uses the line (99\,\% on aligned groups, 84\,\% on the others) and loses 16 WGA points,
+a third of the Waterbirds gap. The line covers 6\,\% of the image, so it moves the averaged image vector little:
+flaw B from the other side. The balanced head's WGA (66\,\%) is set by the hardest class, cat. Spur-CIFAR10 is
+a mild case for I-JEPA and serves as a check that a regularizer does no harm; a wider cue would make it harder.
+
+% =============================================================================================================
+\section{Next steps}
+
+\begin{enumerate}[leftmargin=*]
+\item R1 by token removal with the control, Waterbirds, IN-1k; check token spread for collapse.
+\item R2 (object-aware target weighting) with the centre of the image as the ablation for the foreground score.
+\item The winner on MetaShift, where objects are less centred, and on ImageNet-22k.
+\item Fine-tuning on Spur-CIFAR10 (the code supports it) and a Spur-CIFAR10 variant with a larger cue.
+\end{enumerate}
+
+\begin{small}
+\noindent\textbf{References.} M.~Assran et al., Self-supervised learning from images with a joint-embedding
+predictive architecture, CVPR 2023. S.~Sagawa et al., Distributionally robust neural networks, ICLR 2020
+(Waterbirds). P.~Kirichenko et al., Last layer re-training is sufficient for robustness to spurious
+correlations, ICLR 2023 (DFR). T.~Darcet et al., Vision transformers need registers, ICLR 2024.
+\end{small}
+
+\end{document}

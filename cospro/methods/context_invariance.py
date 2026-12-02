@@ -14,6 +14,15 @@ of ``margin`` patches around R) should stay what the teacher computes on the ori
 The teacher is the EMA target encoder (``teacher="target"``), as in the report, or the context encoder
 itself without gradient (``teacher="self"``), which measures only the change the swap causes. LN is a
 parameter-free layer norm, the space of I-JEPA's own prediction targets. No label of any kind enters.
+
+Two ways to take R away (``mode``):
+
+``swap``  R shows the same region of another image of the batch. The pasted region has hard edges, so an
+          encoder can satisfy the loss by recognising pasted patches and ignoring them.
+``drop``  R is removed: an attention key mask hides its patches from every block, as the I-JEPA context
+          encoder sees a masked image and as round 2 isolates the bird. No pixel of R reaches any token, so
+          there is no seam to detect and the boundary patches hold only their own pixels; the default
+          margin is therefore 0.
 """
 
 from __future__ import annotations
@@ -27,6 +36,9 @@ from cospro.evaluation.jepa_diagnostics import block_masks, smooth_l1
 from cospro.models.ijepa import IJEPAEncoder, IJEPAPredictor
 
 TEACHERS = ("target", "self")
+MODES = ("swap", "drop")
+#: Patches around R the invariance loss leaves free, per mode: a swap's seam touches its neighbours.
+DEFAULT_MARGIN = {"swap": 1, "drop": 0}
 
 
 def swap_regions(images: torch.Tensor, region: torch.Tensor, partner: torch.Tensor, patch_size: int) -> torch.Tensor:
@@ -143,11 +155,12 @@ class ContinuedIJEPA(nn.Module):
         return total / count.clamp_min(1)
 
     def r1_loss(self, images: torch.Tensor, region: torch.Tensor, partner: torch.Tensor, margin: int,
-                teacher: str, target_tokens: torch.Tensor) -> tuple[torch.Tensor, float]:
+                teacher: str, target_tokens: torch.Tensor, mode: str = "swap") -> tuple[torch.Tensor, float]:
         """The context-invariance loss and the share of patches it constrains."""
 
+        if mode not in MODES:
+            raise ValueError(f"mode must be one of {MODES}; got {mode!r}")
         region = region.to(images.device)
-        swapped = swap_regions(images, region, partner.to(images.device), self.patch_size)
         outside = ~dilate(region, self.grid, margin)
         if teacher == "target":
             reference = target_tokens
@@ -156,7 +169,11 @@ class ContinuedIJEPA(nn.Module):
                 reference = self.context_tokens(images)
         else:
             raise ValueError(f"teacher must be one of {TEACHERS}; got {teacher!r}")
-        loss = invariance_loss(self.context_tokens(swapped), reference, outside)
+        if mode == "drop":
+            student = self.context_tokens(images, keep=~region)
+        else:
+            student = self.context_tokens(swap_regions(images, region, partner.to(images.device), self.patch_size))
+        loss = invariance_loss(student, reference, outside)
         return loss, float(outside.float().mean())
 
     @torch.no_grad()
@@ -178,6 +195,39 @@ class ContinuedIJEPA(nn.Module):
                            if id(parameter) in names}
         state["predictor"] = {name: value.detach().half().cpu() for name, value in self.predictor.state_dict().items()}
         return state
+
+
+def effective_rank(features: torch.Tensor) -> float:
+    """exp(entropy) of the normalized squared singular values of centred ``features`` [samples, dim]."""
+
+    centred = features.double() - features.double().mean(dim=0, keepdim=True)
+    energy = torch.linalg.svdvals(centred) ** 2
+    probabilities = energy / energy.sum().clamp_min(1e-12)
+    probabilities = probabilities[probabilities > 0]
+    return float(torch.exp(-(probabilities * probabilities.log()).sum()))
+
+
+@torch.no_grad()
+def representation_stats(tokens: torch.Tensor, max_tokens: int = 4096, seed: int = 0) -> dict[str, float]:
+    """How spread out the target encoder's tokens [images, patches, dim] are, to detect a partial collapse.
+
+    ``token_std`` and ``image_std``: mean over feature dimensions of the standard deviation across tokens
+    (all patches of all images) and across mean-pooled image vectors. ``token_rank`` and ``image_rank``: the
+    effective rank of the same two sets (tokens subsampled to ``max_tokens``). A regularizer that makes
+    tokens easier to predict by making them alike lowers all four.
+    """
+
+    tokens = tokens.float()
+    flat = tokens.reshape(-1, tokens.shape[-1])
+    pooled = tokens.mean(dim=1)
+    if len(flat) > max_tokens:
+        flat = flat[torch.randperm(len(flat), generator=torch.Generator().manual_seed(seed))[:max_tokens]]
+    return {
+        "token_std": round(float(flat.std(dim=0).mean()), 5),
+        "image_std": round(float(pooled.std(dim=0).mean()), 5),
+        "token_rank": round(effective_rank(flat), 2),
+        "image_rank": round(effective_rank(pooled), 2),
+    }
 
 
 def momentum_at(step: int, total_steps: int, start: float, end: float) -> float:

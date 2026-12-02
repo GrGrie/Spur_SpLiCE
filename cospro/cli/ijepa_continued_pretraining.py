@@ -4,7 +4,9 @@
         --inv_weight 1.0 --final_test --use_wandb
 
 R1 (context invariance, ``cospro.methods.context_invariance``) adds to the I-JEPA loss a term that keeps
-every token outside a swapped image region unchanged. ``--inv_weight 0`` is the control: continued
+every token outside a random image region unchanged when the region is taken away. ``--inv_mode swap``
+replaces it with another image's region; ``--inv_mode drop`` removes its tokens through the attention mask,
+so no pasted seam exists to detect. ``--inv_weight 0`` is the control: continued
 pretraining with the I-JEPA loss alone, which separates the regularizer from adaptation to the dataset.
 The control still measures the invariance loss without gradient, so both arms log the same curves.
 
@@ -14,10 +16,11 @@ encoder is evaluated as in round 2 of the I-JEPA diagnostics: logistic probes tr
 (biased) and ``ds_train`` (group-balanced) read the mean of all patch tokens, the bird or background
 region of the whole image and the bird or background presented alone (CUB masks, evaluation only), plus
 the label-free top-10 % border-contrast readout. The headline is the worst-group accuracy of the
-biased probe on all patch tokens.
+biased probe on all patch tokens. Each evaluation also records how spread out the target tokens are
+(standard deviation and effective rank of tokens and of image vectors) to detect a partial collapse.
 
 Outputs: ``outputs/seeds/<study>/seed_<NN>/<arm>/<attempt>/run.json`` with the arm
-``<model>_r1_w<inv_weight>[_<teacher>]`` and, unless ``--no-save_checkpoint``, the changed parameters of
+``<model>_r1_w<inv_weight>[_drop][_<teacher>]`` and, unless ``--no-save_checkpoint``, the changed parameters of
 the target encoder, context encoder and predictor at
 ``<scratch>/checkpoints/Spur_SpLiCE/<study>/seed_<NN>/<arm>/<attempt>/continued.pt``. Run the full round-2
 diagnostics on it with ``cospro.cli.ijepa_diagnostics_round2 --continued <continued.pt>``.
@@ -43,7 +46,9 @@ from cospro.cli.ijepa_diagnostics_round2 import (
 from cospro.config.settings import wandb_entity
 from cospro.data.registry import dataset_class
 from cospro.evaluation.protocol import resolve_evaluation_split
-from cospro.methods.context_invariance import TEACHERS, ContinuedIJEPA, momentum_at, sample_masks
+from cospro.methods.context_invariance import (
+    DEFAULT_MARGIN, MODES, TEACHERS, ContinuedIJEPA, momentum_at, representation_stats, sample_masks,
+)
 from cospro.methods.partial_finetune import warmup_cosine
 from cospro.models.ijepa import IJEPA_MODEL_NAMES, IJEPA_SPECS, build_ijepa_world_model
 from cospro.tracking.artifacts import atomic_write_json, run_directory, scratch_binary_directory
@@ -73,10 +78,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--inv_weight", type=float, default=1.0, help="Weight of the invariance loss; 0 = control.")
     parser.add_argument("--inv_teacher", default="target", choices=TEACHERS,
                         help="Tokens of the original image the swapped image must match.")
+    parser.add_argument("--inv_mode", default="swap", choices=MODES,
+                        help="swap: paste another image's region; drop: remove the region's tokens (no seam).")
     parser.add_argument("--inv_scale", type=pair, default=(0.2, 0.5),
-                        help="Area range of the swapped block region, as a share of the image.")
-    parser.add_argument("--inv_margin", type=int, default=1,
-                        help="Patches around the swapped region that the invariance loss leaves free.")
+                        help="Area range of the swapped or dropped block region, as a share of the image.")
+    parser.add_argument("--inv_margin", type=int, default=None,
+                        help="Patches around the region that the invariance loss leaves free "
+                             "(default: 1 for swap, 0 for drop).")
+    parser.add_argument("--stats_images", type=int, default=256,
+                        help="Evaluation images whose target tokens give the spread statistics.")
     # Optimization
     parser.add_argument("--trainable_blocks", type=int, default=12,
                         help="Last context-encoder blocks that train (of 32); round 1 found mixing in blocks 22-30.")
@@ -110,12 +120,15 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         parser.error("--epochs and --eval_every must be positive and --batch_size at least 2.")
     if args.inv_weight < 0:
         parser.error("--inv_weight must be non-negative.")
+    if args.inv_margin is None:
+        args.inv_margin = DEFAULT_MARGIN[args.inv_mode]
     return args
 
 
 def arm_name(args) -> str:
+    mode = "" if args.inv_mode == "swap" else f"_{args.inv_mode}"
     teacher = "" if args.inv_teacher == "target" else f"_{args.inv_teacher}"
-    return f"{args.model}_r1_w{args.inv_weight:g}{teacher}"
+    return f"{args.model}_r1_w{args.inv_weight:g}{mode}{teacher}"
 
 
 def seed_everything(seed: int) -> None:
@@ -138,12 +151,27 @@ class Evaluator:
         self.options = Namespace(batch_size=args.eval_batch_size, num_workers=args.num_workers, device=args.device,
                                  skip_context=True, fraction_list=[0.1])
         self.l2 = args.l2
+        count = min(args.stats_images, len(evaluation))
+        self.stats_images = torch.stack([evaluation[index][0] for index in range(count)]) if count else None
+
+    @torch.no_grad()
+    def spread(self, model: ContinuedIJEPA) -> dict:
+        """Spread of the target encoder's tokens on a fixed set of evaluation images."""
+
+        if self.stats_images is None:
+            return {}
+        tokens = []
+        for batch in self.stats_images.split(self.options.batch_size):
+            with autocast(self.options.device):
+                tokens.append(model.target.patch_tokens(batch.to(self.options.device)).float().cpu())
+        return representation_stats(torch.cat(tokens))
 
     def __call__(self, model: ContinuedIJEPA) -> dict:
         model.eval()
         models = (model.target, model.context, model.predictor)
         train = encode(models, self.train, self.share_train, self.options)  # encode runs without gradients
         evaluation = encode(models, self.evaluation, self.share_eval, self.options)
+        spread = self.spread(model)
         model.train()
         evaluation["a"] = evaluation["metadata"][:, 0]
         groups = evaluation["metadata"][:, 0] + 2 * evaluation["metadata"][:, 1]
@@ -151,7 +179,8 @@ class Evaluator:
         rows = probe_rows(self.dataset, self.train, train)
         isolation = isolation_block(train, evaluation, rows, probes, self.options)["target"]
         readout = probe_entry(train, evaluation, READOUT, rows, probes)
-        return {"isolation": isolation, "border_contrast_top10": readout, "headline": headline(isolation, readout)}
+        return {"isolation": isolation, "border_contrast_top10": readout, "representation": spread,
+                "headline": headline(isolation, readout) | spread}
 
 
 def headline(isolation: dict, readout: dict) -> dict:
@@ -208,12 +237,12 @@ def train_epoch(model: ContinuedIJEPA, loader, optimizer, scaler, schedule, gene
             ijepa = model.ijepa_loss(images, masks, target_tokens)
             if args.inv_weight > 0:
                 inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
-                                           target_tokens)
+                                           target_tokens, mode=args.inv_mode)
                 loss = ijepa + args.inv_weight * inv
             else:
                 with torch.no_grad():
                     inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
-                                               target_tokens)
+                                               target_tokens, mode=args.inv_mode)
                 loss = ijepa
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Non-finite loss at step {step}: I-JEPA {float(ijepa)}, invariance {float(inv)}")
@@ -324,7 +353,8 @@ def main(argv: list[str] | None = None) -> Path:
         checkpoint_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save({"model": args.model, "arm": arm, "attempt_id": args.attempt_id,
                     "trainable_blocks": args.trainable_blocks, "inv_weight": args.inv_weight,
-                    "inv_teacher": args.inv_teacher, "epochs": args.epochs, "state": model.trained_state()},
+                    "inv_teacher": args.inv_teacher, "inv_mode": args.inv_mode, "epochs": args.epochs,
+                    "state": model.trained_state()},
                    checkpoint_path)
         print(f"[INFO] Saved continued parameters to {checkpoint_path}", flush=True)
 

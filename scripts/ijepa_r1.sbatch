@@ -4,8 +4,9 @@
 # (continued pretraining with the I-JEPA loss alone). The target encoder is evaluated with the round-2
 # isolation probes before training, every 5 epochs and at the end; W&B logs WGA at every evaluation.
 #
-#   sbatch scripts/ijepa_r1.sbatch --final_test                       # R1, weight 1, IN-1k
-#   WEIGHT=0 sbatch scripts/ijepa_r1.sbatch --final_test              # control
+#   sbatch scripts/ijepa_r1.sbatch --final_test                       # R1 by token removal, weight 1, IN-1k
+#   WEIGHT=0 sbatch scripts/ijepa_r1.sbatch --final_test              # control (logs the drop-mode loss)
+#   MODE=swap sbatch scripts/ijepa_r1.sbatch --final_test             # R1 by region swap (first runs)
 #   WEIGHT=3 sbatch scripts/ijepa_r1.sbatch --final_test              # stronger invariance
 #   sbatch scripts/ijepa_r1.sbatch --final_test --inv_teacher self    # teacher: the context encoder itself
 #   MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_r1.sbatch --final_test
@@ -33,6 +34,8 @@ source scripts/announce_results.sh
 
 MODEL="${MODEL:-ijepa_vith14_in1k}"
 WEIGHT="${WEIGHT:-1}"
+# drop: remove the region's tokens through the attention mask (no seam); swap: paste another image's region.
+MODE="${MODE:-drop}"
 SEED="${SEED:-0}"
 STUDY="ijepa_r1"
 ATTEMPT_ID="job${SLURM_JOB_ID:-local}"
@@ -49,6 +52,7 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
   --model "${MODEL}" \
   --data_folder "${DATA_FOLDER}" \
   --inv_weight "${WEIGHT}" \
+  --inv_mode "${MODE}" \
   --seed "${SEED}" \
   --num_workers 4 \
   --study "${STUDY}" \
