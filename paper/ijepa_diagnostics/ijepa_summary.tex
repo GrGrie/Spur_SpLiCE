@@ -202,6 +202,11 @@ Numbers are given as IN-1k\,/\,IN-22k on the Waterbirds test set.
 \item \textbf{Meaning:} #5
 \end{itemize}}
 
+% A picture example, shown once scripts/ijepa_visual_examples.sbatch has run and
+% tools/paper/plot_ijepa_visuals.py has drawn it.
+\newcommand{\visual}[3][0.92]{\IfFileExists{figures/#2.pdf}{\begin{figure}[ht]\centering
+\includegraphics[width=#1\linewidth]{figures/#2.pdf}\caption{#3}\end{figure}}{}}
+
 \hyp{H1: do the last blocks add the background?}
 {maybe the bird is clean in the middle blocks and the background mixes in only at the end; reading an earlier
 block would then be a free fix.}
@@ -211,6 +216,10 @@ that read the background instead of the class.}
 class is at 57\,\% there (chance: 50\,\%) and climbs to 81\,/\,89\,\% only in blocks 24--32.}
 {the background is the easy, early feature and the bird the hard, late one, so a head trained on biased data
 grabs the background. \textbf{Rejected as a fix.}}
+
+\visual{visual_h1_depth}{H1 by depth. Each map applies a balanced probe to every patch token; the image score is
+the mean of the map. Blue: evidence for the true class (top rows) or the true background (bottom rows). The
+background map is strong from early blocks on; the bird-class map lights up only in the last blocks.}
 
 \hyp{H2: do tokens mix bird and background?}
 {each token should describe its own patch; if attention spreads scene information into every token, bird and
@@ -223,6 +232,11 @@ although those patches hold no bird pixel. Bird tokens give the background at 88
 background tokens attend to the bird 1.1--1.7 times more than its size.}
 {the last-layer tokens describe the whole scene. \textbf{Confirmed, the strongest flaw.}}
 
+\visual{visual_h2_mixing}{H2 on single images. Columns 2--3: class evidence per token with the whole image as
+input and with the bird removed through the attention mask; the gray area marks removed patches. Columns 4--5:
+where one background patch and one bird patch (star) attend. Background tokens carry class evidence only while
+the bird is in the input.}
+
 \hyp{H3: does averaging let the background outvote the bird?}
 {the image vector averages 256 tokens and the background is about 87\,\% of them, so it dominates the average.}
 {average only the bird tokens; split the errors by bird size (quarters); split the biased probe's decision score
@@ -233,6 +247,11 @@ biased probe's decision the background part is about 10 and the bird part 0--2.}
 {\textbf{confirmed, moderate.} The gain stops at about 10 points because the bird tokens already carry background
 (H2).}
 
+\visual{visual_h3_votes}{H3 as votes. Each map shows the biased probe's score per token (blue: true class);
+the image score is their mean, split below each map into the bird part and the background part.}
+\visual{visual_h3_area}{H3 by bird size. Minority test images in four quarters of bird area, smallest at the
+top; green frame: biased probe correct, orange: wrong. Errors pile up where the bird is small.}
+
 \hyp{H4: does the training signal fall on the background?}
 {target blocks land anywhere, so most of what I-JEPA learns to predict is background.}
 {sample I-JEPA's own target masks on Waterbirds images and count the share of target patches and of loss that
@@ -240,6 +259,9 @@ lands on bird patches.}
 {the bird is 13\,\% of the image and receives 24\,\% of the targets and 24--26\,\% of the loss; the background
 receives about 75\,\% of the signal.}
 {\textbf{confirmed.} The objective spends most of its effort on backgrounds.}
+
+\visual[0.7]{visual_h4_targets}{H4 on single images. Orange rectangles: target blocks drawn by I-JEPA's own mask
+sampler; blue outline: the bird. Most target area lands on the background.}
 
 \hyp{H5: does the predictor store the pairing, and does its error find minority images?}
 {predicting a hidden region from its surroundings rewards ``water background means water bird''; and a land bird
@@ -250,6 +272,10 @@ a probe. Separately, the AUROC of the per-image prediction error for ``is this a
 {it imagines a water bird 25--29\,\% of the time on land and 42--50\,\% on water, a shift of 17--20 points. The
 AUROC is 0.46--0.53, chance level.}
 {the pairing is stored, \textbf{weakly}. Up-weighting surprising images is \textbf{ruled out}.}
+
+\visual{visual_h5_predictor}{H5 on single images. The predictor sees only the background (column 2) and
+predicts the bird's patches; a probe reads the class of what it imagines (column 3, blue: water bird).
+Column 4: prediction loss per patch, averaged over random target blocks.}
 
 \paragraph{Round 2: removing regions exactly.} Patches are removed through the attention mask, as the context
 encoder sees a masked image, so no pixels are painted over. With the bird removed, background tokens read the
