@@ -136,10 +136,133 @@ image vector. The released models are ViT-H/14 (32 blocks, 630M parameters, 256 
 \end{enumerate}
 
 % =============================================================================================================
+\section{The encoder we probe}
+
+Every test reads the \textbf{target encoder} of the official checkpoint, the encoder I-JEPA uses downstream. It is a
+standard Vision Transformer, ViT-H/14 (``huge'', 14-pixel patches), with no class token.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, fill=gray!8, minimum height=11mm, inner sep=2pt},
+  head/.style={box, fill=inkorange!18},
+  arr/.style={-{Stealth[length=1.8mm]}, thick}]
+  \node[box, text width=16mm] (img) at (0.9,0) {image\\$224{\times}224{\times}3$};
+  \node[box, text width=24mm] (pat) at (3.55,0) {$16{\times}16$ patches\\of $14{\times}14{\times}3$\\(256 $\times$ 588 values)};
+  \node[box, text width=28mm] (prj) at (6.75,0) {linear projection\\+ position embedding\\256 tokens $\times$ 1280};
+  \foreach \k in {1,...,32} {
+    \pgfmathsetmacro{\x}{8.6 + 0.15*(\k-1)}
+    \def\col{inkblue!35}
+    \ifnum\k=8 \def\col{inkorange}\fi
+    \ifnum\k=16 \def\col{inkorange}\fi
+    \ifnum\k=20 \def\col{inkorange}\fi
+    \ifnum\k=24 \def\col{inkorange}\fi
+    \ifnum\k=28 \def\col{inkorange}\fi
+    \ifnum\k=32 \def\col{inkorange}\fi
+    \fill[\col] (\x,-0.8) rectangle ++(0.11,1.6);
+  }
+  \foreach \k in {8,16,20,24,28,32} {\node[inkorange!80!black] at ({8.655 + 0.15*(\k-1)},-1.05) {\k};}
+  \node[align=center] at (11.0,1.15) {32 transformer blocks, each $256{\times}1280 \to 256{\times}1280$};
+  \node[anchor=west, inkorange!80!black] at (8.5,-1.45) {probed blocks};
+  \node[box, text width=17mm] (ln) at (14.75,0) {final\\LayerNorm\\$256{\times}1280$};
+  \node[box, text width=17mm] (avg) at (14.75,-2.6) {average of\\256 tokens:\\one 1280 vector};
+  \node[head, text width=22mm] (lin) at (11.8,-2.6) {linear layer\\(probe or head)\\1280 $\to$ classes};
+  \draw[arr] (img) -- (pat);
+  \draw[arr] (pat) -- (prj);
+  \draw[arr] (prj) -- (8.55,0);
+  \draw[arr] (13.4,0) -- (ln);
+  \draw[arr] (ln) -- (avg);
+  \draw[arr] (avg) -- (lin);
+  \node[draw, dashed, rounded corners=2pt, align=left, inner sep=4pt, text width=9.9cm, anchor=west] at (0,-2.6)
+    {\textbf{inside one block}\\
+     LayerNorm $\to$ self-attention (16 heads, over all 256 tokens) $\to$ add to input\\
+     LayerNorm $\to$ MLP ($1280 \to 5120 \to 1280$) $\to$ add to input};
+\end{tikzpicture}
+\caption{The target encoder. The data keeps the shape 256 tokens $\times$ 1280 numbers through all 32 blocks, so
+any block can be read. A \textbf{probe after block $k$} averages block $k$'s 256 tokens into one 1280 vector and
+trains only a linear layer on it (logistic regression); the encoder stays frozen. \textbf{Fine-tuning} trains
+blocks 25--32, the final LayerNorm and the linear layer, with blocks 1--24 frozen. About 630M parameters.}
+\label{fig:encoder}
+\end{figure}
+
+\noindent Two probes read the same features. The \textbf{biased} probe trains on data with the correlation, the
+\textbf{balanced} probe on equal group sizes; it shows what the features hold. CUB segmentation masks tell which
+patches show the bird (at least half bird pixels) and which show only background; they serve the evaluation only.
+Numbers are given as IN-1k\,/\,IN-22k on the Waterbirds test set.
+
+% =============================================================================================================
+\section{What we tested}
+
+\newcommand{\hyp}[5]{\paragraph{#1}\mbox{}
+\begin{itemize}[leftmargin=*,itemsep=1pt]
+\item \textbf{Idea:} #2
+\item \textbf{Test:} #3
+\item \textbf{Result:} #4
+\item \textbf{Meaning:} #5
+\end{itemize}}
+
+\hyp{H1: do the last blocks add the background?}
+{maybe the bird is clean in the middle blocks and the background mixes in only at the end; reading an earlier
+block would then be a free fix.}
+{the probe of Figure~\ref{fig:encoder} after blocks 8, 16, 20, 24, 28 and 32, biased and balanced, plus probes
+that read the background instead of the class.}
+{WGA improves with depth and block 32 is best. The background is readable at 91\,\% already at block 8; the bird
+class is at 57\,\% there (chance: 50\,\%) and climbs to 81\,/\,89\,\% only in blocks 24--32.}
+{the background is the easy, early feature and the bird the hard, late one, so a head trained on biased data
+grabs the background. \textbf{Rejected as a fix.}}
+
+\hyp{H2: do tokens mix bird and background?}
+{each token should describe its own patch; if attention spreads scene information into every token, bird and
+background become entangled.}
+{(a) with the masks, average only bird-patch tokens or only background-patch tokens and train balanced probes to
+read the class or the background from each. (b) Per block, the share of attention bird tokens give to
+background tokens and back, divided by the region's share of the image (1 = uniform).}
+{background-only tokens give the bird class at 81\,/\,89\,\%, almost as well as bird tokens (85\,/\,92\,\%),
+although those patches hold no bird pixel. Bird tokens give the background at 88\,/\,82\,\%. In blocks 22--30
+background tokens attend to the bird 1.1--1.7 times more than its size.}
+{the last-layer tokens describe the whole scene. \textbf{Confirmed, the strongest flaw.}}
+
+\hyp{H3: does averaging let the background outvote the bird?}
+{the image vector averages 256 tokens and the background is about 87\,\% of them, so it dominates the average.}
+{average only the bird tokens; split the errors by bird size (quarters); split the biased probe's decision score
+into a bird part and a background part.}
+{bird-only averaging raises biased WGA from 41.6 to 51.4\,\% (IN-1k) and from 52.5 to 62.9\,\% (IN-22k).
+Minority-group error is 70\,\% for the smallest quarter of birds and 38\,\% for the largest (IN-1k). In the
+biased probe's decision the background part is about 10 and the bird part 0--2.}
+{\textbf{confirmed, moderate.} The gain stops at about 10 points because the bird tokens already carry background
+(H2).}
+
+\hyp{H4: does the training signal fall on the background?}
+{target blocks land anywhere, so most of what I-JEPA learns to predict is background.}
+{sample I-JEPA's own target masks on Waterbirds images and count the share of target patches and of loss that
+lands on bird patches.}
+{the bird is 13\,\% of the image and receives 24\,\% of the targets and 24--26\,\% of the loss; the background
+receives about 75\,\% of the signal.}
+{\textbf{confirmed.} The objective spends most of its effort on backgrounds.}
+
+\hyp{H5: does the predictor store the pairing, and does its error find minority images?}
+{predicting a hidden region from its surroundings rewards ``water background means water bird''; and a land bird
+on water should surprise the model, so a high prediction error could find minority images without labels (as JTT
+does with a classifier's errors).}
+{give the predictor only background tokens, let it predict the bird's patches and classify what it imagined with
+a probe. Separately, the AUROC of the per-image prediction error for ``is this a minority image''.}
+{it imagines a water bird 25--29\,\% of the time on land and 42--50\,\% on water, a shift of 17--20 points. The
+AUROC is 0.46--0.53, chance level.}
+{the pairing is stored, \textbf{weakly}. Up-weighting surprising images is \textbf{ruled out}.}
+
+\paragraph{Round 2: removing regions exactly.} Patches are removed through the attention mask, as the context
+encoder sees a masked image, so no pixels are painted over. With the bird removed, background tokens read the
+class at 51\,\%, chance: the class reaches them only through attention. With the bird alone as input, biased WGA
+rises by 14\,/\,13 points (41.6 to 55.8\,\%, 52.5 to 65.7\,\%), the upper bound of a fix that makes tokens
+local. Bird tokens still read the background at 85\,/\,78\,\% with the bird alone, because patches on the
+bird's outline contain background pixels.
+
+% =============================================================================================================
 \section{What goes wrong: three flaws}
 
-We tested five hypotheses with measurements that read no labels; labels only fit the linear probes and split the
-results by group. CUB segmentation masks tell which patches show the bird. Three flaws survive.
+The tests read no labels; labels only fit the linear probes and split the results by group. Three flaws
+survive.
 
 \paragraph{A. Tokens describe the whole scene (strongest).} A probe on background-only tokens predicts
 the bird class at 81\,/\,89\,\% (IN-1k\,/\,IN-22k), almost as well as bird tokens (85\,/\,92\,\%). Bird tokens
