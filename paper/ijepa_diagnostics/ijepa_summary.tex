@@ -43,9 +43,11 @@ against 78--89\,\% for the same features with a head trained on group-balanced d
 objective. Its tokens describe the whole scene, so every background token also carries the bird class and every
 bird token carries the background; the background, the larger and earlier-learned feature, dominates. We
 therefore continue pretraining from the official checkpoint with label-free regularizers that make tokens
-local. Plain continued pretraining already adds 4--5 WGA points. The first regularizer, by region swap,
-satisfies its own loss and still fails, most likely through a shortcut; its seam-free version by token removal
-is implemented and is the next run. The full report (\texttt{ijepa\_diagnostics.pdf}) holds every measurement.}
+local. Plain continued pretraining already adds 4--5 WGA points. The first regularizer, context invariance,
+satisfies its own loss in two variants and still ends 6 points below plain continued pretraining: it teaches the
+encoder to fill in removed context and to use fewer feature directions. A corrected form, trained in the opposite
+direction and protected against this collapse, is the next run. The full report (\texttt{ijepa\_diagnostics.pdf})
+holds every measurement.}
 
 % =============================================================================================================
 \section{The question}
@@ -180,8 +182,8 @@ loss alone, which separates the regularizer's effect from adaptation to the data
 Regularizer & Idea & Flaw & Status \\
 \midrule
 \textbf{R1} context invariance & Take a random region $R$ away; tokens outside $R$ must stay what the teacher
-computes on the full image. A token that only describes its own patch passes. & A, C & swap version run;
-token-removal version next \\
+computes on the full image. A token that only describes its own patch passes. & A, C & two variants run,
+both collapse; reversed form next \\
 \textbf{R2} object-aware targets & Weight each hidden patch by a label-free foreground score (border contrast of
 I-JEPA's own tokens), so the object's share of the signal no longer follows its area. & B & planned \\
 \textbf{R3} recombination & Paste the estimated object onto other images' backgrounds and train on the composites:
@@ -216,26 +218,28 @@ A & add to R1 if needed \\
   \node[align=center] at (8.6,-0.5) {\textbf{drop}: $R$'s tokens\\removed (no edges)};
   \node[align=left, anchor=west] at (10.2,1.0) {In both: tokens outside $R$\\must match the teacher's\\tokens of the original image.};
 \end{tikzpicture}
-\caption{R1 by region swap and by token removal. Token removal is how the I-JEPA context encoder already sees
-masked images and how round 2 isolated the bird.}
+\caption{R1 by region swap and by token removal, as run so far. Token removal is how the I-JEPA context encoder
+already sees masked images and how round 2 isolated the bird.}
 \end{figure}
 
 % =============================================================================================================
 \section{Results so far}
 
-\paragraph{R1 by region swap (Waterbirds, IN-1k, 20 epochs).}
+\paragraph{R1 (Waterbirds, IN-1k, 20 epochs of continued pretraining).}
 
 \begin{table}[h]
 \centering\small
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{2.5pt}
 \caption{Test WGA of the biased (cb) and balanced (ds) head, of a label-free object readout (border contrast) and of
 the bird presented alone; probe accuracy of the class from background tokens (goal: toward 51\,\%) and of the
-background from bird tokens (goal: lower).}
-\begin{tabular}{lccccccc}
+background from bird tokens (goal: lower); effective rank of the patch tokens, the number of feature directions
+they use (not recorded for the swap run).}
+\begin{tabular}{lcccccccc}
 \toprule
-& \multicolumn{2}{c}{WGA} & WGA, border & WGA, bird & \multicolumn{2}{c}{class from background} & background \\
+& \multicolumn{2}{c}{WGA} & WGA, border & WGA, bird & \multicolumn{2}{c}{class from background} & background &
+token \\
 \cmidrule(lr){2-3}\cmidrule(lr){6-7}
-run & cb & ds & contrast & alone & in image & alone & from bird \\
+run & cb & ds & contrast & alone & in image & alone & from bird & rank \\
 \midrule
 \IfFileExists{figures/r1_rows.tex}{\rawinput{figures/r1_rows.tex}}{}
 \bottomrule
@@ -243,24 +247,27 @@ run & cb & ds & contrast & alone & in image & alone & from bird \\
 \end{table}
 
 \begin{itemize}[leftmargin=*]
-\item \textbf{Continued pretraining alone helps}: +4.5 WGA points for the biased head, +5.3 for the balanced one.
-  This control is the new baseline.
-\item \textbf{R1 by swap fails while meeting its own loss}: the invariance loss falls from 0.18 to 0.04, yet WGA
-  ends 1--3 points below the start and bird tokens read the background better (93\,\%). The likely shortcut: the
-  encoder learns to recognise pasted regions by their edges and ignores them, leaving its attention on natural
-  images unchanged. A second possibility is a smoother, partly collapsed representation; the I-JEPA loss also
-  falls unusually far (0.12 against 0.18).
-\item \textbf{Next run: R1 by token removal}, now implemented. It has no edge to detect, and every evaluation
-  logs the spread (standard deviation and effective rank) of the tokens to rule out collapse.
+\item \textbf{Continued pretraining alone helps}: +4.4 WGA points for the biased head, +5.3 for the balanced one,
+  the same in two runs. This control is the new baseline.
+\item \textbf{R1 fails in both variants while meeting its own loss}: the invariance loss falls from 0.16--0.18 to
+  0.04, yet WGA ends 6 points below the control and bird tokens read the background better (93\,\%). Token removal has no edge and fails alike, which rules out an edge shortcut.
+\item \textbf{The cause is a partial collapse.} With R1 the tokens use 62 feature directions instead of 150.
+  Shown the image without $R$, the encoder must reproduce its full-image tokens: it guesses what $R$ contained
+  (training the co-occurrence) and drops the directions that depend on distant content.
+\item \textbf{Next: R1 reversed and protected.} Show the encoder the full image and make its tokens match those
+  computed without $R$: they get closer only by ignoring $R$, and guessing earns nothing. Add a variance and
+  covariance term (as in VICReg) against collapse and accept a run only if its effective rank stays near the
+  control's.
 \end{itemize}
 
-\paragraph{Spur-CIFAR10 (frozen IN-1k).} A coloured line through the middle of each CIFAR-10 image marks the class
+\paragraph{Spur-CIFAR10 (IN-1k).} A coloured line through the middle of each CIFAR-10 image marks the class
 in 95\,\% of training images (ten classes, ten colours, 100 groups).
 
 \begin{table}[h]
 \centering\small
-\caption{Spur-CIFAR10, frozen I-JEPA IN-1k. Aligned: groups whose line colour matches the class; misaligned: the
-other 90. Line colour: accuracy of a probe that reads the colour (chance 10\,\%).}
+\caption{Spur-CIFAR10, I-JEPA IN-1k frozen and fine-tuned on the biased data. Aligned: groups whose line colour
+matches the class; misaligned: the other 90. Line colour: accuracy of a probe that reads the colour from the frozen
+features (chance 10\,\%). DFR: last layer retrained on group-balanced data.}
 \begin{tabular}{llccccc}
 \toprule
 head & split & accuracy & WGA & aligned & misaligned & line colour \\
@@ -270,26 +277,28 @@ head & split & accuracy & WGA & aligned & misaligned & line colour \\
 \end{tabular}
 \end{table}
 
-\noindent The biased head uses the line (99\,\% on aligned groups, 84\,\% on the others) and loses 16 WGA points,
-a third of the Waterbirds gap. The line covers 6\,\% of the image, so it moves the averaged image vector little:
-flaw B from the other side. The balanced head's WGA (66\,\%) is set by the hardest class, cat. Spur-CIFAR10 is
-a mild case for I-JEPA and serves as a check that a regularizer does no harm; a wider cue would make it harder.
+\noindent Frozen, the biased head uses the line (99\,\% on aligned groups, 84\,\% on the others) and loses 16 WGA
+points, a third of the Waterbirds gap. The line covers 6\,\% of the image, so it moves the averaged image vector
+little: flaw B from the other side. The balanced head's WGA (66\,\%) is set by the hardest class, cat.
+Fine-tuning mostly adapts the features to the upscaled images (accuracy 85 to 94\,\%); the line then decides
+only between similar classes. The worst group, cat with the dog colour (55\,\%), makes WGA swing from 23 to
+61\,\% across the last epochs. Spur-CIFAR10 is a mild case for I-JEPA and checks that a regularizer does no
+harm.
 
 % =============================================================================================================
 \section{Next steps}
 
 \begin{enumerate}[leftmargin=*]
-\item R1 by token removal with the control, Waterbirds, IN-1k; check token spread for collapse.
-\item R2 (object-aware target weighting) with the centre of the image as the ablation for the foreground score.
+\item R1 reversed, with a variance and covariance term, weights 0.1, 0.3 and 1; Waterbirds, IN-1k; effective
+  rank checked against the control.
+\item R2 (object-aware target weighting) with the image centre as the ablation; it needs no invariance target.
 \item The winner on MetaShift, where objects are less centred, and on ImageNet-22k.
-\item Fine-tuning on Spur-CIFAR10 (the code supports it) and a Spur-CIFAR10 variant with a larger cue.
+\item A Spur-CIFAR10 variant with a larger cue (wider band or coloured background).
 \end{enumerate}
 
 \begin{small}
-\noindent\textbf{References.} M.~Assran et al., Self-supervised learning from images with a joint-embedding
-predictive architecture, CVPR 2023. S.~Sagawa et al., Distributionally robust neural networks, ICLR 2020
-(Waterbirds). P.~Kirichenko et al., Last layer re-training is sufficient for robustness to spurious
-correlations, ICLR 2023 (DFR). T.~Darcet et al., Vision transformers need registers, ICLR 2024.
+\noindent\textbf{References.} Assran et al., CVPR 2023 (I-JEPA); Sagawa et al., ICLR 2020 (Waterbirds);
+Kirichenko et al., ICLR 2023 (DFR); Darcet et al., ICLR 2024 (registers); Bardes et al., ICLR 2022 (VICReg).
 \end{small}
 
 \end{document}

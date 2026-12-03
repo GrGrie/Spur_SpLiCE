@@ -407,6 +407,8 @@ def round2_table(round2: dict) -> str:
 
 CIFAR_CLASSES = ("airplane", "automobile", "bird", "cat", "deer", "dog", "frog", "horse", "ship", "truck")
 CIFAR_PROBES = PROJECT_ROOT / "outputs" / "seeds" / "ijepa_spur_cifar10" / "seed_00" / "ijepa_vith14_in1k"
+CIFAR_FINETUNE = (PROJECT_ROOT / "outputs" / "seeds" / "ijepa_finetune_spur_cifar10" / "seed_00"
+                  / "ijepa_vith14_in1k")
 R1_RUNS = PROJECT_ROOT / "outputs" / "seeds" / "ijepa_r1" / "seed_00"
 
 
@@ -420,30 +422,67 @@ def cifar_probes() -> dict[str, dict]:
     return results
 
 
-def cifar_group_matrix(result: dict) -> tuple[np.ndarray, np.ndarray]:
-    """Group accuracy and count as [class, line colour] matrices (group id = 10 * class + colour)."""
+def cifar_finetune() -> dict[str, dict]:
+    """Final test result of the fine-tuned head and of DFR on the fine-tuned encoder (newest fine-tuning run).
 
-    groups = result["group_metrics"]["val"]
-    return np.array(groups["accuracy"]).reshape(10, 10), np.array(groups["count"]).reshape(10, 10)
+    Each entry carries ``accuracy``, ``worst_group_accuracy`` and ``group_accuracy`` (keyed
+    "<class> with <colour class>_color") and, under ``last_epochs``, the mean and std of the last epochs.
+    """
+
+    paths = sorted(CIFAR_FINETUNE.glob("*/run.json"), key=lambda path: path.parent.name)
+    if not paths:
+        return {}
+    data = json.loads(paths[-1].read_text())
+    results = {}
+    for head, key in (("finetuned_head", "finetuned"), ("dfr_head", "finetuned_dfr")):
+        if head in data["final"]:
+            results[key] = dict(data["final"][head]["test"], last_epochs=data["last_epochs"][head]["test"],
+                                job=data["config"]["attempt_id"])
+    return results
+
+
+def cifar_group_matrix(result: dict) -> np.ndarray:
+    """Test group accuracy as a [class, line colour] matrix (group id = 10 * class + colour)."""
+
+    if "group_accuracy" in result:  # fine-tuning run: groups keyed by name
+        accuracy = np.full((10, 10), np.nan)
+        for name, value in result["group_accuracy"].items():
+            label, colour = name.split(" with ")
+            accuracy[CIFAR_CLASSES.index(label), CIFAR_CLASSES.index(colour.removesuffix("_color"))] = value
+        return accuracy
+    return np.array(result["group_metrics"]["val"]["accuracy"]).reshape(10, 10)
 
 
 def cifar_summary(result: dict) -> dict[str, float]:
-    accuracy, _ = cifar_group_matrix(result)
+    accuracy = cifar_group_matrix(result)
     aligned = np.eye(10, dtype=bool)
-    metrics = result["metrics"]
-    return {"accuracy": metrics["Linear val acc"], "worst_group": metrics["Linear val worst-group acc"],
-            "aligned": float(accuracy[aligned].mean()), "misaligned": float(accuracy[~aligned].mean()),
-            "line_decodable": metrics["Spurious probe last val acc"]}
+    if "group_accuracy" in result:
+        overall, worst, line = result["accuracy"], result["worst_group_accuracy"], float("nan")
+    else:
+        metrics = result["metrics"]
+        overall, worst = metrics["Linear val acc"], metrics["Linear val worst-group acc"]
+        line = metrics["Spurious probe last val acc"]
+    return {"accuracy": overall, "worst_group": worst, "aligned": float(np.nanmean(accuracy[aligned])),
+            "misaligned": float(np.nanmean(accuracy[~aligned])), "line_decodable": line}
 
 
 def plot_cifar(plt, probes: dict[str, dict]) -> None:
-    panels = [("ds_train_test", "probe on group-balanced data (1,400 images)"),
-              ("cb_train_test", "probe on biased data (44,680 images, 95% aligned)")]
+    """Group accuracy heatmaps: frozen probes (top row) and, once run, fine-tuning (bottom row)."""
+
+    panels = [("ds_train_test", "frozen: probe on group-balanced data (1,400 images)"),
+              ("cb_train_test", "frozen: probe on biased data (44,680 images, 95% aligned)"),
+              ("finetuned", "fine-tuned on the biased data, its own head"),
+              ("finetuned_dfr", "fine-tuned, last layer retrained on balanced data (DFR)")]
     panels = [(key, title) for key, title in panels if key in probes]
-    figure, axes = plt.subplots(1, len(panels), figsize=(5.2 * len(panels), 4.6))
-    axes = np.atleast_1d(axes)
-    for axis, (key, title) in zip(axes, panels):
-        accuracy, _ = cifar_group_matrix(probes[key])
+    rows = (len(panels) + 1) // 2
+    figure, axes = plt.subplots(rows, 2, figsize=(10.4, 4.6 * rows), squeeze=False,
+                                gridspec_kw={"hspace": 0.45})
+    axes = axes.ravel()
+    for axis in axes[len(panels):]:
+        axis.set_visible(False)
+    axes = axes[:len(panels)]
+    for index, (axis, (key, title)) in enumerate(zip(axes, panels)):
+        accuracy = cifar_group_matrix(probes[key])
         image = axis.imshow(accuracy, cmap="Blues", vmin=40, vmax=100)
         for row in range(10):
             for column in range(10):
@@ -451,9 +490,10 @@ def plot_cifar(plt, probes: dict[str, dict]) -> None:
                 axis.text(column, row, f"{value:.0f}", ha="center", va="center", fontsize=5.5,
                           color="white" if value > 85 else INK)
         axis.set_xticks(range(10), CIFAR_CLASSES, rotation=60, ha="right", fontsize=7)
-        axis.set_yticks(range(10), CIFAR_CLASSES if axis is axes[0] else [], fontsize=7)
-        axis.set_xlabel("line colour, named by the class it marks in training")
-        if axis is axes[0]:
+        axis.set_yticks(range(10), CIFAR_CLASSES if index % 2 == 0 else [], fontsize=7)
+        if index >= len(panels) - 2:
+            axis.set_xlabel("line colour, named by the class it marks in training")
+        if index % 2 == 0:
             axis.set_ylabel("true class")
         summary = cifar_summary(probes[key])
         axis.set_title(f"{title}\nWGA {summary['worst_group']:.1f}, aligned {summary['aligned']:.1f}, "
@@ -468,15 +508,16 @@ def plot_cifar(plt, probes: dict[str, dict]) -> None:
 def cifar_table(probes: dict[str, dict]) -> str:
     """LaTeX rows: one per probe of frozen I-JEPA on Spur-CIFAR10."""
 
-    names = {"ds_train_val": ("group-balanced", "val"), "ds_train_test": ("group-balanced", "test"),
-             "cb_train_test": ("biased", "test")}
+    names = {"ds_train_val": ("frozen, balanced", "val"), "ds_train_test": ("frozen, balanced", "test"),
+             "cb_train_test": ("frozen, biased", "test"), "finetuned": ("fine-tuned, biased", "test"),
+             "finetuned_dfr": ("fine-tuned + DFR", "test")}
     lines = []
     for key, (probe, split) in names.items():
         if key in probes:
             summary = cifar_summary(probes[key])
+            line = "--" if np.isnan(summary["line_decodable"]) else f"{summary['line_decodable']:.1f}"
             lines.append(f"{probe} & {split} & {summary['accuracy']:.1f} & {summary['worst_group']:.1f} & "
-                         f"{summary['aligned']:.1f} & {summary['misaligned']:.1f} & "
-                         f"{summary['line_decodable']:.1f} \\\\")
+                         f"{summary['aligned']:.1f} & {summary['misaligned']:.1f} & {line} \\\\")
     return "\n".join(lines) + "\n"
 
 
@@ -506,7 +547,8 @@ def plot_r1(plt, runs: dict[str, dict]) -> None:
         ("probe accuracy (%), group mean", [("class_from_background", "class from background tokens", "-"),
                                             ("background_from_bird", "background from bird tokens", "--")]),
     ]
-    figure, axes = plt.subplots(1, 3, figsize=(11.5, 3.0))
+    figure, axes = plt.subplots(2, 2, figsize=(10.0, 6.4))
+    axes = axes.ravel()
     for axis, (ylabel, series) in zip(axes[:2], panels):
         for index, (label, run) in enumerate(runs.items()):
             epochs = [entry["epoch"] for entry in run["evaluations"]]
@@ -517,7 +559,11 @@ def plot_r1(plt, runs: dict[str, dict]) -> None:
         axis.set_xlabel("continued-pretraining epoch")
         axis.set_ylabel(ylabel)
         quiet(axis)
-        axis.legend(frameon=False, fontsize=6)
+        if axis is axes[1]:
+            axis.set_ylim(70, 95)
+            axis.legend(frameon=False, fontsize=6, loc="lower right")
+        else:
+            axis.legend(frameon=False, fontsize=6)
     axis = axes[2]
     for index, (label, run) in enumerate(runs.items()):
         epochs = [entry["epoch"] for entry in run["history"]]
@@ -527,6 +573,20 @@ def plot_r1(plt, runs: dict[str, dict]) -> None:
                   color=PALETTE[index], label=f"{label}: invariance loss")
     axis.set_xlabel("continued-pretraining epoch")
     axis.set_ylabel("training loss")
+    axis.set_ylim(0, 0.3)
+    quiet(axis)
+    axis.legend(frameon=False, fontsize=6, loc="upper right", ncol=2)
+    axis = axes[3]
+    for index, (label, run) in enumerate(runs.items()):
+        evaluations = [entry for entry in run["evaluations"] if "token_rank" in entry["headline"]]
+        if not evaluations:
+            continue
+        epochs = [entry["epoch"] for entry in evaluations]
+        for key, name, style in (("token_rank", "patch tokens", "-"), ("image_rank", "image vectors", "--")):
+            axis.plot(epochs, [entry["headline"][key] for entry in evaluations], style, marker="o",
+                      markersize=3.5, linewidth=1.6, color=PALETTE[index], label=f"{label}: {name}")
+    axis.set_xlabel("continued-pretraining epoch")
+    axis.set_ylabel("effective rank (centred)")
     axis.set_ylim(bottom=0)
     quiet(axis)
     axis.legend(frameon=False, fontsize=6)
@@ -538,11 +598,13 @@ def plot_r1(plt, runs: dict[str, dict]) -> None:
 def r1_table(runs: dict[str, dict]) -> str:
     keys = ("worst_group_accuracy", "worst_group_accuracy_balanced", "border_contrast_wga", "bird_alone_wga",
             "class_from_background", "class_from_background_alone", "background_from_bird")
-    lines = []
-    first = next(iter(runs.values()))["start"]
-    lines.append("official checkpoint & " + " & ".join(f"{first[key]:.1f}" for key in keys) + r" \\")
-    for label, run in runs.items():
-        lines.append(f"{label} & " + " & ".join(f"{run['final'][key]:.1f}" for key in keys) + r" \\")
+    def row(label: str, result: dict) -> str:
+        rank = f"{result['token_rank']:.0f}" if "token_rank" in result else "--"
+        return f"{label} & " + " & ".join(f"{result[key]:.1f}" for key in keys) + f" & {rank} \\\\"
+
+    starts = [run["start"] for run in runs.values()]
+    lines = [row("official checkpoint", next((start for start in starts if "token_rank" in start), starts[0]))]
+    lines += [row(label, run["final"]) for label, run in runs.items()]
     return "\n".join(lines) + "\n"
 
 
@@ -570,7 +632,7 @@ def main() -> None:
         table.write_text(round2_table(round2), encoding="utf-8")
     elif table.exists():
         table.unlink()
-    if probes := cifar_probes():
+    if probes := cifar_probes() | cifar_finetune():
         plot_cifar(plt, probes)
         (OUT / "cifar_rows.tex").write_text(cifar_table(probes), encoding="utf-8")
     if runs := r1_runs():
