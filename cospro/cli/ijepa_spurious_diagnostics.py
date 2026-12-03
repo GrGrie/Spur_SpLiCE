@@ -115,7 +115,9 @@ class Probes:
         return parameters
 
     def score(self, parameters: dict, features: torch.Tensor, targets: torch.Tensor) -> dict:
-        predictions = logistic_logits(parameters, features).argmax(dim=1)
+        return self.score_predictions(logistic_logits(parameters, features).argmax(dim=1), targets)
+
+    def score_predictions(self, predictions: torch.Tensor, targets: torch.Tensor) -> dict:
         per_group = group_accuracy(predictions, targets, self.groups)
         return {"accuracy": rounded(100 * float((predictions == targets).float().mean())),
                 "worst_group_accuracy": rounded(float(per_group.nan_to_num(nan=math.inf).min())),
