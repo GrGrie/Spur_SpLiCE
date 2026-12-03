@@ -13,6 +13,7 @@
 \usepackage{xcolor}
 \usepackage{enumitem}
 \usepackage{caption}
+\usepackage{float}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 \usepackage[hidelinks]{hyperref}
@@ -38,8 +39,8 @@
 \maketitle
 
 \takeaway{\textbf{In one paragraph.} Frozen I-JEPA features contain the object, but a linear head trained on
-biased data reads the spurious background instead: on Waterbirds its worst-group accuracy (WGA) is 32--53\,\%,
-against 78--89\,\% for the same features with a head trained on group-balanced data. The cause lies in I-JEPA's
+biased data reads the spurious background instead: on Waterbirds (I-JEPA ViT-H/14, ImageNet-1k) its worst-group accuracy (WGA) is
+32\,\%, against 78\,\% for the same features with a head trained on group-balanced data. The cause lies in I-JEPA's
 objective. Its tokens describe the whole scene, so every background token also carries the bird class and every
 bird token carries the background; the background, the larger and earlier-learned feature, dominates. We
 therefore continue pretraining from the official checkpoint with label-free regularizers that make tokens
@@ -70,14 +71,14 @@ is information the features hold and a biased head ignores.}
 Encoder & Frozen, biased & Fine-tuned, biased & Frozen, balanced (DFR) \\
 \midrule
 I-JEPA ViT-H/14, ImageNet-1k & 32.2 / 67.0 & 54.3 / 78.8 & 77.5 / 81.0 \\
-I-JEPA ViT-H/14, ImageNet-22k & 53.1 / 77.1 & 63.9 / 83.9 & 88.8 / 90.7 \\
 ResNet-50, supervised & 50.4 / 76.2 & 61.2 / 81.2 & 81.1 / 85.5 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\noindent I-JEPA has not been evaluated on spurious-correlation benchmarks. Its IN-1k model is the least robust
-of the three encoders with a biased head, yet close to the others with a balanced one.
+\noindent I-JEPA has not been evaluated on spurious-correlation benchmarks. With a biased head it is the less
+robust of the two encoders, with a balanced one it comes close to the ResNet. All results below use this I-JEPA
+model (ImageNet-1k).
 
 % =============================================================================================================
 \section{I-JEPA in one figure}
@@ -189,7 +190,7 @@ blocks 25--32, the final LayerNorm and the linear layer, with blocks 1--24 froze
 \noindent Two probes read the same features. The \textbf{biased} probe trains on data with the correlation, the
 \textbf{balanced} probe on equal group sizes; it shows what the features hold. CUB segmentation masks tell which
 patches show the bird (at least half bird pixels) and which show only background; they serve the evaluation only.
-Numbers are given as IN-1k\,/\,IN-22k on the Waterbirds test set.
+Numbers are on the Waterbirds test set.
 
 % =============================================================================================================
 \section{What we tested}
@@ -204,7 +205,7 @@ Numbers are given as IN-1k\,/\,IN-22k on the Waterbirds test set.
 
 % A picture example, shown once scripts/ijepa_visual_examples.sbatch has run and
 % tools/paper/plot_ijepa_visuals.py has drawn it.
-\newcommand{\visual}[3][0.92]{\IfFileExists{figures/#2.pdf}{\begin{figure}[ht]\centering
+\newcommand{\visual}[3][0.92]{\IfFileExists{figures/#2.pdf}{\begin{figure}[H]\centering
 \includegraphics[width=#1\linewidth]{figures/#2.pdf}\caption{#3}\end{figure}}{}}
 
 \hyp{H1: do the last blocks add the background?}
@@ -213,13 +214,15 @@ block would then be a free fix.}
 {the probe of Figure~\ref{fig:encoder} after blocks 8, 16, 20, 24, 28 and 32, biased and balanced, plus probes
 that read the background instead of the class.}
 {WGA improves with depth and block 32 is best. The background is readable at 91\,\% already at block 8; the bird
-class is at 57\,\% there (chance: 50\,\%) and climbs to 81\,/\,89\,\% only in blocks 24--32.}
+class is at 57\,\% there (chance: 50\,\%) and climbs to 81\,\% only in blocks 24--32.}
 {the background is the easy, early feature and the bird the hard, late one, so a head trained on biased data
 grabs the background. \textbf{Rejected as a fix.}}
 
-\visual{visual_h1_depth}{H1 by depth. Each map applies a balanced probe to every patch token; the image score is
-the mean of the map. Blue: evidence for the true class (top rows) or the true background (bottom rows). The
-background map is strong from early blocks on; the bird-class map lights up only in the last blocks.}
+\visual[0.8]{visual_h1_depth}{H1 on two minority images. Each map applies a balanced probe to every patch token of one
+block; the image score is the mean of the map. Rows: the probe for the bird class and the probe for the
+background; blue: evidence for the true answer. At block 8 the class map is mixed and the bird itself votes
+against its class; from block 24 on it turns blue across the whole image, on background patches as much as on
+the bird.}
 
 \hyp{H2: do tokens mix bird and background?}
 {each token should describe its own patch; if attention spreads scene information into every token, bird and
@@ -227,61 +230,47 @@ background become entangled.}
 {(a) with the masks, average only bird-patch tokens or only background-patch tokens and train balanced probes to
 read the class or the background from each. (b) Per block, the share of attention bird tokens give to
 background tokens and back, divided by the region's share of the image (1 = uniform).}
-{background-only tokens give the bird class at 81\,/\,89\,\%, almost as well as bird tokens (85\,/\,92\,\%),
-although those patches hold no bird pixel. Bird tokens give the background at 88\,/\,82\,\%. In blocks 22--30
+{background-only tokens give the bird class at 81\,\%, almost as well as bird tokens (85\,\%), although those
+patches hold no bird pixel. Bird tokens give the background at 88\,\%. In blocks 22--30
 background tokens attend to the bird 1.1--1.7 times more than its size.}
 {the last-layer tokens describe the whole scene. \textbf{Confirmed, the strongest flaw.}}
 
-\visual{visual_h2_mixing}{H2 on single images. Columns 2--3: class evidence per token with the whole image as
-input and with the bird removed through the attention mask; the gray area marks removed patches. Columns 4--5:
-where one background patch and one bird patch (star) attend. Background tokens carry class evidence only while
-the bird is in the input.}
+\visual{visual_h2_mixing}{H2 on single images. Columns 2--3: class evidence per token (balanced probe, block
+32) with the whole image as input and with the bird removed through the attention mask; the uncoloured area marks
+the removed patches. With the bird present, background patches vote for the true class; with the bird removed
+they turn pale or orange: the class reached them through attention. Columns 4--5: attention of one background
+patch and one bird patch (star). The bird patch looks across the bird and the background.}
 
 \hyp{H3: does averaging let the background outvote the bird?}
 {the image vector averages 256 tokens and the background is about 87\,\% of them, so it dominates the average.}
 {average only the bird tokens; split the errors by bird size (quarters); split the biased probe's decision score
 into a bird part and a background part.}
-{bird-only averaging raises biased WGA from 41.6 to 51.4\,\% (IN-1k) and from 52.5 to 62.9\,\% (IN-22k).
-Minority-group error is 70\,\% for the smallest quarter of birds and 38\,\% for the largest (IN-1k). In the
-biased probe's decision the background part is about 10 and the bird part 0--2.}
+{bird-only averaging raises biased WGA from 41.6 to 51.4\,\%. Minority-group error is 70\,\% for the smallest
+quarter of birds and 38\,\% for the largest. In the biased probe's decision the background part is about 10 and
+the bird part 0--2.}
 {\textbf{confirmed, moderate.} The gain stops at about 10 points because the bird tokens already carry background
 (H2).}
 
-\visual{visual_h3_votes}{H3 as votes. Each map shows the biased probe's score per token (blue: true class);
-the image score is their mean, split below each map into the bird part and the background part.}
-\visual{visual_h3_area}{H3 by bird size. Minority test images in four quarters of bird area, smallest at the
-top; green frame: biased probe correct, orange: wrong. Errors pile up where the bird is small.}
+\visual{visual_h3_area}{H3 by bird size. Minority test images (land bird on water, water bird on land) in four
+quarters of bird area, smallest at the top; green frame: the biased probe is right, orange: wrong. Row labels give
+the error over all minority images of the quarter. The smaller the bird, the more the background decides.}
 
 \hyp{H4: does the training signal fall on the background?}
 {target blocks land anywhere, so most of what I-JEPA learns to predict is background.}
 {sample I-JEPA's own target masks on Waterbirds images and count the share of target patches and of loss that
 lands on bird patches.}
-{the bird is 13\,\% of the image and receives 24\,\% of the targets and 24--26\,\% of the loss; the background
+{the bird is 13\,\% of the image and receives 24\,\% of the targets and 26\,\% of the loss; the background
 receives about 75\,\% of the signal.}
 {\textbf{confirmed.} The objective spends most of its effort on backgrounds.}
 
 \visual[0.7]{visual_h4_targets}{H4 on single images. Orange rectangles: target blocks drawn by I-JEPA's own mask
-sampler; blue outline: the bird. Most target area lands on the background.}
-
-\hyp{H5: does the predictor store the pairing, and does its error find minority images?}
-{predicting a hidden region from its surroundings rewards ``water background means water bird''; and a land bird
-on water should surprise the model, so a high prediction error could find minority images without labels (as JTT
-does with a classifier's errors).}
-{give the predictor only background tokens, let it predict the bird's patches and classify what it imagined with
-a probe. Separately, the AUROC of the per-image prediction error for ``is this a minority image''.}
-{it imagines a water bird 25--29\,\% of the time on land and 42--50\,\% on water, a shift of 17--20 points. The
-AUROC is 0.46--0.53, chance level.}
-{the pairing is stored, \textbf{weakly}. Up-weighting surprising images is \textbf{ruled out}.}
-
-\visual{visual_h5_predictor}{H5 on single images. The predictor sees only the background (column 2) and
-predicts the bird's patches; a probe reads the class of what it imagines (column 3, blue: water bird).
-Column 4: prediction loss per patch, averaged over random target blocks.}
+sampler, three draws per image; blue outline: the bird. Most target area lands on the background.}
 
 \paragraph{Round 2: removing regions exactly.} Patches are removed through the attention mask, as the context
 encoder sees a masked image, so no pixels are painted over. With the bird removed, background tokens read the
 class at 51\,\%, chance: the class reaches them only through attention. With the bird alone as input, biased WGA
-rises by 14\,/\,13 points (41.6 to 55.8\,\%, 52.5 to 65.7\,\%), the upper bound of a fix that makes tokens
-local. Bird tokens still read the background at 85\,/\,78\,\% with the bird alone, because patches on the
+rises by 14 points (41.6 to 55.8\,\%), the upper bound of a fix that makes tokens local. Bird tokens still
+read the background at 85\,\% with the bird alone, because patches on the
 bird's outline contain background pixels.
 
 % =============================================================================================================
@@ -291,28 +280,27 @@ The tests read no labels; labels only fit the linear probes and split the result
 survive.
 
 \paragraph{A. Tokens describe the whole scene (strongest).} A probe on background-only tokens predicts
-the bird class at 81\,/\,89\,\% (IN-1k\,/\,IN-22k), almost as well as bird tokens (85\,/\,92\,\%). Bird tokens
-predict the background at 88\,/\,82\,\%. When the bird is removed from the input, background tokens drop to
+the bird class at 81\,\%, almost as well as bird tokens (85\,\%). Bird tokens predict the background at
+88\,\%. When the bird is removed from the input, background tokens drop to
 51\,\%, chance level: the class reaches them only through attention. Presenting the bird alone raises the biased
-head's WGA by 14\,/\,13 points, the upper bound of a fix that makes tokens local (Figure~\ref{fig:isolation}).
+head's WGA by 14 points, the upper bound of a fix that makes tokens local (Figure~\ref{fig:isolation}).
 
 \paragraph{B. The background is the cheap, large feature.} It is linearly readable at 91\,\% from block 8 on; the
 bird class appears only in blocks 24--32. Averaging tokens into one vector lets the larger region outvote the
-smaller: the minority-group error is 1.8--2.4 times higher for the smallest quarter of birds than for the largest.
+smaller: the minority-group error is 1.8 times higher for the smallest quarter of birds than for the largest.
 
 \paragraph{C. The objective rewards the co-occurrence.} Predicting a region from its surroundings is I-JEPA's
-task, and on this data the background predicts the bird. From the background alone, the predictor imagines a
-water bird 17--20 points more often on water than on land.
+task, and on this data the background predicts the bird, so the loss rewards encoding the pairing. Three
+quarters of the training signal falls on the background (H4).
 
-\paragraph{Ruled out.} Reading an earlier block (the last is best) and up-weighting images by I-JEPA's own
-prediction error (it does not flag minority images, AUROC 0.46--0.53).
+\paragraph{Ruled out.} Reading an earlier block: the last is best (H1).
 
 \begin{figure}[h]
 \centering
-\IfFileExists{figures/isolation.pdf}{\includegraphics[width=\linewidth]{isolation}}{}
+\IfFileExists{figures/isolation.pdf}{\includegraphics[width=0.85\linewidth]{isolation_in1k}}{}
 \caption{WGA of the biased (left) and balanced (right) head when it reads the whole image, the bird's patches
 of the whole image or the bird presented alone. Bird patches of the whole image already carry background; only
-removing the background from the input lifts the biased head by 13--14 points.}
+removing the background from the input lifts the biased head by 14 points. Light bars: the context encoder.}
 \label{fig:isolation}
 \end{figure}
 
@@ -426,13 +414,25 @@ head & split & accuracy & WGA & aligned & misaligned & line colour \\
 \end{tabular}
 \end{table}
 
-\noindent Frozen, the biased head uses the line (99\,\% on aligned groups, 84\,\% on the others) and loses 16 WGA
+\noindent Frozen, the biased head uses the line (Figure~\ref{fig:cifar}; 99\,\% on aligned groups, 84\,\% on the others) and loses 16 WGA
 points, a third of the Waterbirds gap. The line covers 6\,\% of the image, so it moves the averaged image vector
 little: flaw B from the other side. The balanced head's WGA (66\,\%) is set by the hardest class, cat.
 Fine-tuning mostly adapts the features to the upscaled images (accuracy 85 to 94\,\%); the line then decides
 only between similar classes. The worst group, cat with the dog colour (55\,\%), makes WGA swing from 23 to
 61\,\% across the last epochs. Spur-CIFAR10 is a mild case for I-JEPA and checks that a regularizer does no
 harm.
+
+\begin{figure}[ht]
+\centering
+\IfFileExists{figures/cifar_groups.pdf}{\includegraphics[width=0.82\linewidth]{cifar_groups}}{}
+\caption{Spur-CIFAR10: test accuracy of every (class, line colour) group; the diagonal holds the aligned groups.
+Top left: the frozen balanced probe is flat across colours, so its worst groups are all cats. Top right: the
+frozen biased probe is near 100\,\% on the diagonal and loses accuracy off it. Bottom left: after fine-tuning on
+the biased data, its own head loses accuracy only in a few cells that pair a class with the colour of a similar
+class (cat with the dog colour). Bottom right: the fine-tuned encoder with its last layer retrained on balanced
+data (DFR).}
+\label{fig:cifar}
+\end{figure}
 
 % =============================================================================================================
 \section{Next steps}
@@ -441,7 +441,7 @@ harm.
 \item R1 reversed, with a variance and covariance term, weights 0.1, 0.3 and 1; Waterbirds, IN-1k; effective
   rank checked against the control.
 \item R2 (object-aware target weighting) with the image centre as the ablation; it needs no invariance target.
-\item The winner on MetaShift, where objects are less centred, and on ImageNet-22k.
+\item The winner on MetaShift, where objects are less centred.
 \item A Spur-CIFAR10 variant with a larger cue (wider band or coloured background).
 \end{enumerate}
 

@@ -232,7 +232,7 @@ def plot_predictor(plt, round1: dict) -> None:
 # ---------------------------------------------------------------------------------------------- round 2
 
 
-def plot_isolation(plt, round2: dict) -> None:
+def plot_isolation(plt, round2: dict, name: str = "isolation") -> None:
     labels = list(round2)
     conditions = [("full/all", "whole image,\nall patches"), ("full/bird_region", "whole image,\nbird patches"),
                   ("bird_input", "only the bird\nas input")]
@@ -260,7 +260,7 @@ def plot_isolation(plt, round2: dict) -> None:
         quiet(axis)
     axes[0].legend(frameon=False, fontsize=6, ncol=2, loc="upper left")
     figure.tight_layout()
-    save(figure, OUT, "isolation")
+    save(figure, OUT, name)
     plt.close(figure)
 
 
@@ -624,6 +624,8 @@ def main() -> None:
     table = OUT / "round2_isolation_rows.tex"
     if round2:
         plot_isolation(plt, round2)
+        if "IN-1k" in round2:  # the summary reports IN-1k only
+            plot_isolation(plt, {"IN-1k": round2["IN-1k"]}, "isolation_in1k")
         plot_error_by_area(plt, round2)
         plot_foreground(plt, round2)
         for label, arm in RUNS.items():

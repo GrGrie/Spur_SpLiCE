@@ -139,12 +139,20 @@ def plot_depth(plt, data: dict) -> None:
     grid, blocks = data["grid"], data["blocks"]
     examples = pick(data["examples"], MINORITY, 2)
     rows = [(entry, kind) for entry in examples for kind in ("class", "background")]
+
+    def raw(entry, kind, block):
+        positive = entry["label"] == 1 if kind == "class" else entry["background"] == 1
+        return toward_truth(entry["depth"][str(block)][kind], positive, grid)
+
+    # Token scores shrink with depth; scale each block and probe by its 98th percentile over the shown images.
+    scale = {(kind, block): np.nanpercentile(np.abs(np.concatenate([raw(entry, kind, block).ravel()
+                                                                    for entry in examples])), 98) or 1.0
+             for kind in ("class", "background") for block in blocks}
     figure, axes = plt.subplots(len(rows), len(blocks) + 1, figsize=(1.45 * (len(blocks) + 1) + 0.8, 1.5 * len(rows)),
                                 squeeze=False)
     for row, (entry, kind) in enumerate(rows):
-        positive = entry["label"] == 1 if kind == "class" else entry["background"] == 1
-        maps = [toward_truth(entry["depth"][str(block)][kind], positive, grid) for block in blocks]
-        limit = max(np.nanmax(np.abs(item)) for item in maps) or 1.0
+        maps = [raw(entry, kind, block) / scale[(kind, block)] for block in blocks]
+        limit = 1.0
         if kind == "class":
             show_image(axes[row, 0], entry, SHORT[entry["group"]])
         else:
@@ -154,7 +162,9 @@ def plot_depth(plt, data: dict) -> None:
         for column, (block, values) in enumerate(zip(blocks, maps), start=1):
             image = show_map(axes[row, column], values, entry, grid, limit,
                              title=f"block {block}" if row == 0 else "")
-    colourbar(figure, image, axes, "evidence for the true answer\n(blue: for, orange: against)")
+    bar = figure.colorbar(image, ax=axes, shrink=0.8, pad=0.02, ticks=[-1, 0, 1])
+    bar.ax.set_yticklabels(["against", "0", "for"], fontsize=6)
+    bar.set_label("evidence for the true answer\n(each block on its own scale)", fontsize=7)
     save(figure, OUT, "visual_h1_depth")
     plt.close(figure)
 
@@ -164,7 +174,11 @@ def plot_mixing(plt, data: dict) -> None:
     attention_blocks = data["attention_blocks"]
     last = attention_blocks[-1]
     middle = next((block for block in attention_blocks if block >= 24 and block != last), attention_blocks[0])
-    examples = pick(data["examples"], MINORITY + ("waterbird on water",), 3)
+    def drop(entry):
+        sign = 1 if entry["label"] == 1 else -1
+        return sign * (entry["mixing"]["image_score_whole"] - entry["mixing"]["image_score_bird_removed"])
+
+    examples = sorted(data["examples"], key=drop, reverse=True)[:3]
     figure, axes = plt.subplots(len(examples), 5, figsize=(9.2, 1.75 * len(examples)), squeeze=False)
     for row, entry in enumerate(examples):
         mixing = entry["mixing"]
@@ -182,11 +196,12 @@ def plot_mixing(plt, data: dict) -> None:
             weights = as_grid(mixing["attention"][str(block)][query], grid)
             index = mixing["queries"][query]
             weights.flat[index] = np.nan  # a patch attends to itself most; hide it to show the rest
-            attention = show_map(axes[row, column], weights, entry, grid, np.nanmax(weights), cmap="Purples",
+            attention = show_map(axes[row, column], weights, entry, grid, np.nanpercentile(weights, 97),
+                                 cmap="Purples",
                                  title=f"where a {label} looks\n(block {block})" if row == 0 else "", marker=index)
     gap = 1.22  # one axis width plus the space between columns
     colourbar_below(figure, image, axes[-1, 1], "class evidence (blue: true class)", span=1.0 + gap)
-    colourbar_below(figure, attention, axes[-1, 3], "attention (darker: more)", span=1.0 + gap)
+    colourbar_below(figure, attention, axes[-1, 3], "attention (darker: more; top 3% clipped)", span=1.0 + gap)
     save(figure, OUT, "visual_h2_mixing")
     plt.close(figure)
 
