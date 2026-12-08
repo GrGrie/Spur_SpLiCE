@@ -1,0 +1,156 @@
+% Bird-type probes on whole, bird-only and background-only inputs (cospro.cli.ijepa_region_probes).
+% Rows: python -m tools.paper.region_probe_tables
+% Build: tectonic region_probes.tex
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage[table]{xcolor}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{hl}{HTML}{4CAF50}
+\colorlet{hl}{hl!30}
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=*}
+\pagestyle{plain}
+\makeatletter\newcommand{\rawinput}[1]{\@@input #1 }\makeatother
+\newcommand{\rows}[1]{\IfFileExists{figures/#1.tex}{\rawinput{figures/#1.tex}}{}}
+
+\begin{document}
+
+\section*{Setup}
+
+The encoder is the I-JEPA ViT-H/14 target encoder pretrained on ImageNet-1k. Each image is represented by the
+mean of its 256 patch tokens after the last block (block 32). Two versions of the encoder are compared: the frozen
+official weights and the same weights after 20 epochs of continued pretraining with the I-JEPA loss on
+the unlabelled Waterbirds training images. Neither version saw a bird label.
+
+Every image is encoded three ways. The full input is the whole image. The bird input keeps the patches with at
+least half bird pixels according to the CUB segmentation masks; the background input keeps all other patches.
+Removed patches are dropped from attention, so the encoder never sees them and no pixels are painted over.
+
+A logistic probe (L2 weight $10^{-3}$) predicts the bird type, land bird or water bird. It is trained on one
+input kind of one of two training sets and tested on all three input kinds of the 5{,}794 Waterbirds test
+images. The unbalanced set is the full training split (4{,}795 images; 95\,\% of birds stand on their usual
+background and land birds outnumber water birds 3 to 1). The balanced set has 56 images per (bird, background)
+group, 224 in total. Metrics are worst-group accuracy (WGA), plain accuracy (Acc, dominated by land birds, which
+make up 78\,\% of the test set) and group-mean accuracy (GM, the average over the four groups). As a zero-shot
+reference, untrained linear layers with PyTorch's default initialization were applied to each input kind,
+100 random draws. All numbers come from one seed; the smallest test group has 642 images, which gives a
+standard error of about 1.8 points, so gaps below about 4 points are within noise.
+
+\begin{table}[h]
+\centering\small
+\setlength{\tabcolsep}{4.2pt}
+\caption{Probe results (\%). Rows: training set and the input kind the probe was trained on. Columns: input kind
+at test time. Shaded cells are discussed in the text.}
+\begin{tabular}{ll ccc ccc ccc}
+\toprule
+& & \multicolumn{3}{c}{test: full} & \multicolumn{3}{c}{test: bird} & \multicolumn{3}{c}{test: background} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(lr){9-11}
+training set & trained on & WGA & Acc & GM & WGA & Acc & GM & WGA & Acc & GM \\
+\midrule
+\multicolumn{11}{l}{\emph{Frozen encoder (official weights)}} \\
+\midrule
+\rows{region_rows_frozen}
+\midrule
+\multicolumn{11}{l}{\emph{Continued pretraining (I-JEPA loss on unlabelled Waterbirds images)}} \\
+\midrule
+\rows{region_rows_continued}
+\bottomrule
+\end{tabular}
+\label{tab:probes}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\begin{minipage}[t]{0.56\linewidth}
+\centering\footnotesize\setlength{\tabcolsep}{3pt}
+\caption{Zero-shot: untrained linear layers, mean $\pm$ standard deviation over 100 draws. Max Acc is the best
+single draw.}
+\begin{tabular}{llcccc}
+\toprule
+encoder & input & Acc & WGA & GM & max Acc \\
+\midrule
+\rows{region_zero_shot}
+\bottomrule
+\end{tabular}
+\label{tab:zero}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.40\linewidth}
+\centering\footnotesize
+\caption{Accuracy per group of the frozen full-image probe trained on the unbalanced set, tested on full
+and on bird-only inputs.}
+\begin{tabular}{lcc}
+\toprule
+group & full & bird only \\
+\midrule
+land bird on land & 98.9 & 98.1 \\
+land bird on water & 66.3 & \cellcolor{hl}95.4 \\
+water bird on land & 54.5 & 52.8 \\
+water bird on water & 91.6 & \cellcolor{hl}65.6 \\
+\bottomrule
+\end{tabular}
+\label{tab:groups}
+\end{minipage}
+\end{table}
+
+\section*{Findings}
+
+\begin{enumerate}
+\item With the bird as the only input, the bias of the training set has little effect. For the frozen encoder,
+moving from the balanced to the unbalanced training set lowers WGA by 21.5 points on full images (76.0 to 54.5)
+and by 7.7 points on bird-only images (76.9 to 69.2). Trained and tested on bird-only inputs, the probe on the
+unbalanced set reaches 69.2 against 54.5 for the full-image probe, a gain of 14.7 points; after continued
+pretraining the gain is 13.4 (72.4 against 59.0). The two water-bird groups remain the weakest (69.2 on land,
+82.6 on water), which fits the 3 to 1 class imbalance and the background pixels inside patches on the bird's
+outline.
+
+\item The full-image probe trained on the unbalanced set gets a large part of its water-bird answers from the
+water (Table~\ref{tab:groups}). When only the bird is shown, water birds on water fall from 91.6 to 65.6 and
+land birds on water rise from 66.3 to 95.4. Without the background the probe loses its evidence for ``water''
+and falls back on the majority class, land bird.
+
+\item Background-only test inputs are classified by their background. The frozen full-image probe trained on
+the unbalanced set scores 96.6 and 86.1 on the two majority groups and 47.5 (land bird on water) and 24.0
+(water bird on land) on the minority groups.
+
+\item The class direction of the probes overlaps the background direction in feature space. A probe trained on
+balanced bird-only inputs, whose training set carries no link between bird and background, reaches 76.9 and
+76.2 on the majority groups of background-only test inputs and 46.3 and 49.2 on the minority groups. It reads
+land scenery as ``land bird'' and water scenery as ``water bird''.
+
+\item Once the background is gone, the size of the training set matters more than its balance. On bird-only
+inputs, the frozen probe trained on the 4{,}795 unbalanced images reaches 88.2 Acc and 83.8 GM; the one trained
+on the 224 balanced images reaches 78.4 and 80.0.
+
+\item Probes transfer poorly between input kinds and their errors go one way. The balanced probe trained on
+background-only inputs and tested on bird-only inputs scores 52.7 and 50.8 on land birds and 86.5 and 88.6 on
+water birds. Removing patches from attention changes the token statistics, so the features of each input kind
+sit in a different region and a probe fitted on one kind places its boundary wrongly for another. Probes
+trained and tested on the same kind do not show this skew.
+
+\item Continued pretraining without labels improves almost every cell. Balanced full-image WGA rises from 76.0
+to 81.3 (GM from 81.4 to 86.5), unbalanced full-image WGA from 54.5 to 59.0 and unbalanced bird-only WGA from
+69.2 to 72.4. The largest change is on background-only test inputs: the balanced full-image probe goes from
+62.6 to 86.3 Acc there.
+
+\item Untrained layers stay at chance (Table~\ref{tab:zero}): about 51\,\% Acc and 50\,\% GM on every input.
+The best single draw reaches 77\,\% Acc by predicting ``land bird'' for nearly every image.
+\end{enumerate}
+
+\section*{Limits}
+
+The background input keeps outline patches with up to 49\,\% bird pixels, so background-only results include
+some bird information. An earlier run that removed every patch with any bird pixel found that background
+tokens predict the bird type at chance (50.9\,\% GM), against 65.1\,\% GM here for the frozen encoder trained
+and tested on background-only inputs. The gain of continued pretraining on background-only inputs (finding 7)
+may therefore come from reading these bird fragments better. A rerun with a strict bird-free background input
+separates the two effects. All results use one seed and one probe fit per cell.
+
+\end{document}
