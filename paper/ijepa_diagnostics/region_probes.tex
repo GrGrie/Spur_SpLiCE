@@ -2,7 +2,7 @@
 % Rows: python -m tools.paper.region_probe_tables
 % Build: tectonic region_probes.tex
 \documentclass[10pt,a4paper]{article}
-\usepackage[margin=1.9cm]{geometry}
+\usepackage[margin=1.6cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{amsmath}
@@ -12,6 +12,8 @@
 \usepackage{enumitem}
 \usepackage{caption}
 \usepackage[hidelinks]{hyperref}
+\usepackage[compact,small]{titlesec}
+\emergencystretch=1em
 
 \definecolor{hl}{HTML}{4CAF50}
 \colorlet{hl}{hl!30}
@@ -152,5 +154,35 @@ tokens predict the bird type at chance (50.9\,\% GM), against 65.1\,\% GM here f
 and tested on background-only inputs. The gain of continued pretraining on background-only inputs (finding 7)
 may therefore come from reading these bird fragments better. A rerun with a strict bird-free background input
 separates the two effects. All results use one seed and one probe fit per cell.
+
+\section*{Future ideas}
+
+\subsection*{Class and background share feature directions}
+
+In finding 4 bird type and background lie partly along the same feature directions, so a head trained on
+biased data picks up the background through the class direction itself. A regularizer can decouple the two:
+for an object region $A$ and the rest of the image $\bar A$, penalize the cross-covariance of their pooled
+embeddings across a batch, $\mathcal{L}_{\text{indep}} = \lVert \operatorname{Cov}_{\text{batch}}(\bar z_A,
+\bar z_{\bar A}) \rVert_F^2$, the covariance term of Barlow Twins and VICReg applied between two regions. The
+encoder then describes the bird along directions that do not move with the background. The region $A$ comes
+without labels from the top patches of a foreground score computed from I-JEPA's own tokens, mixed with random
+blocks. The test is whether the minority groups of the
+bird-to-background transfer (46.3 and 49.2) approach the majority groups while the balanced full-image WGA
+(76.0) holds. The term needs a spurious attribute that sits in other patches than the object. That holds on
+Waterbirds and in part on MetaShift, where objects are smaller and less centred. It fails on Spur-CIFAR10,
+where the coloured line crosses the object. It also fails on CelebA, where the attribute belongs to the face
+itself.
+
+\subsection*{The I-JEPA loss rewards predicting the object from its context}
+
+Continued pretraining with the I-JEPA loss alone raises the group-mean accuracy of probes trained and tested on
+background-only inputs from 65.1 to 78.9 (finding 7). I-JEPA learns by predicting hidden patches from visible
+ones. On data with a spurious attribute the visible context predicts the object, so the loss rewards encoding
+the co-occurrence. Part of the rise may come from bird pixels in outline patches (see Limits). A possible
+correction is to down-weight target patches that the predictor reconstructs unusually well from distant
+context, so that guessing the object from its surroundings earns less. This problem comes from the objective,
+so it applies to every dataset where the cue and the object appear in the same image: the background on
+Waterbirds, context objects on MetaShift, the line on Spur-CIFAR10 and the hair on CelebA. The correction works
+against I-JEPA's own objective, so it belongs in an ablation first.
 
 \end{document}
