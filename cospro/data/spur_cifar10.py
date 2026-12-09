@@ -168,13 +168,19 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         return np.where(matches, labels, alternative_colors).astype(np.int64)
 
     def get_input(self, idx: int):
+        return self.render(idx, int(self.metadata_array[idx, 0].item()))
+
+    def render(self, idx: int, line_color: int | None):
+        """Image ``idx`` with a line of colour index ``line_color``, or the clean CIFAR-10 image for ``None``."""
+
         source_idx = int(self._source_indices[idx])
         if self._source_is_train[idx]:
             image, _ = self.train_dataset[source_idx]
         else:
             image, _ = self.test_dataset[source_idx]
         image = image.convert("RGB")
-        line_color = int(self.metadata_array[idx, 0].item())
+        if line_color is None:
+            return image
         draw = ImageDraw.Draw(image)
         width, height = image.size
         half_width = max(1, self.line_width) // 2
