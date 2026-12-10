@@ -23,6 +23,16 @@ Two ways to take R away (``mode``):
           encoder sees a masked image and as round 2 isolates the bird. No pixel of R reaches any token, so
           there is no seam to detect and the boundary patches hold only their own pixels; the default
           margin is therefore 0.
+
+Both modes ran and partly collapse the tokens (effective rank 155 to 62): shown the image without R, the
+encoder must reproduce its full-image tokens, so it learns to guess R and drops directions that depend on
+distant content. ``reverse_invariance_loss`` turns the direction around. The context encoder sees the full
+image and its tokens outside R must match the teacher's tokens of the image without R:
+
+    L_inv<- = mean over j outside R of smooth_l1(LN(f_theta(x)_j), sg LN(teacher(x without R)_j))
+
+The student gets closer only by ignoring R, and guessing R earns nothing. ``cospro.methods.object_aware``
+holds the term against collapse that goes with it.
 """
 
 from __future__ import annotations
@@ -139,10 +149,11 @@ class ContinuedIJEPA(nn.Module):
     def target_tokens(self, images: torch.Tensor) -> torch.Tensor:
         return self.target.patch_tokens(images)
 
-    def ijepa_loss(self, images: torch.Tensor, masks: dict[str, torch.Tensor],
-                   target_tokens: torch.Tensor) -> torch.Tensor:
+    def ijepa_loss(self, images: torch.Tensor, masks: dict[str, torch.Tensor], target_tokens: torch.Tensor,
+                   weights: torch.Tensor | None = None) -> torch.Tensor:
         """The I-JEPA loss: smooth L1 of predicted against layer-normed target tokens, averaged over the
-        patches of all target blocks."""
+        patches of all target blocks. ``weights`` [batch, patches] turns the average into a weighted one
+        (R2: the object's patches count more)."""
 
         context = masks["context"].to(images.device)
         tokens = self.context_tokens(images, context)
@@ -150,9 +161,10 @@ class ContinuedIJEPA(nn.Module):
         count = images.new_zeros((), dtype=torch.float32)
         for targets in masks["targets"].to(images.device):
             per_patch = smooth_l1(self.predictor(tokens, context, targets), target_tokens)
-            total = total + (per_patch * targets).sum()
-            count = count + targets.sum()
-        return total / count.clamp_min(1)
+            share = targets.float() if weights is None else targets.float() * weights.to(images.device)
+            total = total + (per_patch * share).sum()
+            count = count + share.sum()
+        return total / count.clamp_min(1e-6)
 
     def r1_loss(self, images: torch.Tensor, region: torch.Tensor, partner: torch.Tensor, margin: int,
                 teacher: str, target_tokens: torch.Tensor, mode: str = "swap") -> tuple[torch.Tensor, float]:
@@ -175,6 +187,27 @@ class ContinuedIJEPA(nn.Module):
             student = self.context_tokens(swap_regions(images, region, partner.to(images.device), self.patch_size))
         loss = invariance_loss(student, reference, outside)
         return loss, float(outside.float().mean())
+
+    def reverse_invariance_loss(self, images: torch.Tensor, region: torch.Tensor, margin: int, teacher: str
+                                ) -> tuple[torch.Tensor, float, torch.Tensor]:
+        """R1 reversed: full-image context tokens outside ``region`` match the teacher's tokens of the image
+        with ``region`` removed through the attention mask.
+
+        Returns the loss, the share of patches it constrains and the student's full-image tokens, which the
+        term against collapse reuses.
+        """
+
+        region = region.to(images.device)
+        outside = ~dilate(region, self.grid, margin)
+        with torch.no_grad():
+            if teacher == "target":
+                reference = self.target.patch_tokens(images, keep=~region)
+            elif teacher == "self":
+                reference = self.context_tokens(images, keep=~region)
+            else:
+                raise ValueError(f"teacher must be one of {TEACHERS}; got {teacher!r}")
+        student = self.context_tokens(images)
+        return invariance_loss(student, reference, outside), float(outside.float().mean()), student
 
     @torch.no_grad()
     def update_target(self, momentum: float) -> None:

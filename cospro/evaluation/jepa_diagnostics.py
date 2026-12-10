@@ -325,3 +325,21 @@ def surprise_map(context_encoder: IJEPAEncoder, predictor, images: torch.Tensor,
             total += loss * targets
             count += targets.float()
     return torch.where(count > 0, total / count.clamp_min(1), torch.full_like(total, math.nan))
+
+
+def pca_whiten(train: torch.Tensor, *others: torch.Tensor, shrinkage: float = 0.1) -> list[torch.Tensor]:
+    """``train`` and ``others`` [samples, dim] whitened with the principal axes of ``train``.
+
+    Every direction of ``train`` gets unit variance, so a large spurious feature spread over many
+    correlated dimensions loses its advantage of scale in an L2-regularized probe. Eigenvalues are floored
+    at ``shrinkage`` times their mean, which keeps noise directions from being blown up. Label-free.
+    """
+
+    x = train.double()
+    mean = x.mean(dim=0)
+    centred = x - mean
+    covariance = centred.T @ centred / max(1, len(x) - 1)
+    values, vectors = torch.linalg.eigh(covariance)
+    values = values.clamp_min(0)
+    transform = vectors / torch.sqrt(values + shrinkage * values.mean()).clamp_min(1e-12)
+    return [((tensor.double() - mean) @ transform).float() for tensor in (train, *others)]

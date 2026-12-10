@@ -10,12 +10,24 @@ so no pasted seam exists to detect. ``--inv_weight 0`` is the control: continued
 pretraining with the I-JEPA loss alone, which separates the regularizer from adaptation to the dataset.
 The control still measures the invariance loss without gradient, so both arms log the same curves.
 
+The terms of ``cospro.methods.object_aware`` combine freely with R1 and with each other:
+
+``--inv_direction reverse``  R1 reversed: the full-image tokens outside R match the teacher's tokens of
+                             the image without R, so they get closer only by ignoring R.
+``--spread_weight``          keeps the token spread at least at the official checkpoint's (against the
+                             partial collapse of forward R1).
+``--r2_score``               R2: weight the I-JEPA targets by a label-free object score.
+``--r3_prob``                R3: replace the estimated background with another image's on this share of
+                             the batch, so the background stops predicting the object.
+
+``scripts/submit_ijepa_regularizers.sh`` submits the comparison of these arms.
+
 Training reads the images of ``--train_split`` (default ``train``) and none of their labels. Before
 training (``--eval_start``), every ``--eval_every`` epochs and after the last epoch, the EMA target
 encoder is evaluated as in round 2 of the I-JEPA diagnostics: logistic probes trained on ``cb_train``
 (biased) and ``ds_train`` (group-balanced) read the mean of all patch tokens, the bird or background
 region of the whole image and the bird or background presented alone (CUB masks, evaluation only), plus
-the label-free top-10 % border-contrast readout. The headline is the worst-group accuracy of the
+the label-free top-10 % and top-20 % border-contrast readouts and a PCA-whitened mean of all tokens. The headline is the worst-group accuracy of the
 biased probe on all patch tokens. Each evaluation also records how spread out the target tokens are
 (standard deviation and effective rank of tokens and of image vectors) to detect a partial collapse.
 
@@ -45,9 +57,14 @@ from cospro.cli.ijepa_diagnostics_round2 import (
 )
 from cospro.config.settings import wandb_entity
 from cospro.data.registry import dataset_class
+from cospro.evaluation.jepa_diagnostics import pca_whiten
 from cospro.evaluation.protocol import resolve_evaluation_split
 from cospro.methods.context_invariance import (
     DEFAULT_MARGIN, MODES, TEACHERS, ContinuedIJEPA, momentum_at, representation_stats, sample_masks,
+)
+from cospro.methods.object_aware import (
+    SCORE_TAGS, SCORES, derangement, foreground_mask, object_scores, object_weights, recombine, spread_loss,
+    spread_reference,
 )
 from cospro.methods.partial_finetune import warmup_cosine
 from cospro.models.ijepa import IJEPA_MODEL_NAMES, IJEPA_SPECS, build_ijepa_world_model
@@ -57,6 +74,8 @@ SCHEMA = "ijepa-continued-pretraining-v1"
 DATASET = "waterbirds"
 TRAIN_SPLITS = ("train", "cb_train")
 READOUT = "foreground/border_contrast/0.1"
+READOUT_FRACTIONS = (0.1, 0.2)
+DIRECTIONS = ("forward", "reverse")
 
 
 def pair(text: str) -> tuple[float, float]:
@@ -85,6 +104,23 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--inv_margin", type=int, default=None,
                         help="Patches around the region that the invariance loss leaves free "
                              "(default: 1 for swap, 0 for drop).")
+    parser.add_argument("--inv_direction", default="forward", choices=DIRECTIONS,
+                        help="forward: tokens without R match the full image (collapses); reverse: full-image "
+                             "tokens match the tokens without R (always by token removal).")
+    parser.add_argument("--spread_weight", type=float, default=0.0,
+                        help="Weight of the term that keeps the token spread at the official checkpoint's.")
+    # R2 and R3
+    parser.add_argument("--r2_score", default="none", choices=("none",) + SCORES,
+                        help="R2: weight I-JEPA target patches by this label-free object score.")
+    parser.add_argument("--r2_temperature", type=float, default=1.0,
+                        help="R2 weight exp(temperature * standardized score), mean 1 per image; 0 gives uniform weights.")
+    parser.add_argument("--r3_prob", type=float, default=0.0,
+                        help="R3: share of images whose estimated background is replaced by another image's.")
+    parser.add_argument("--r3_score", default="border_contrast", choices=SCORES,
+                        help="R3: object score that decides which patches are background.")
+    parser.add_argument("--r3_fraction", type=float, default=0.15,
+                        help="R3: share of patches with the highest score taken as the object (the bird is ~13 %%).")
+    parser.add_argument("--r3_margin", type=int, default=1, help="R3: patches the object region grows by.")
     parser.add_argument("--stats_images", type=int, default=256,
                         help="Evaluation images whose target tokens give the spread statistics.")
     # Optimization
@@ -118,17 +154,41 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.epochs < 1 or args.batch_size < 2 or args.eval_every < 1:
         parser.error("--epochs and --eval_every must be positive and --batch_size at least 2.")
-    if args.inv_weight < 0:
-        parser.error("--inv_weight must be non-negative.")
+    if args.inv_weight < 0 or args.spread_weight < 0:
+        parser.error("--inv_weight and --spread_weight must be non-negative.")
+    if not 0 <= args.r3_prob <= 1 or not 0 < args.r3_fraction < 1:
+        parser.error("--r3_prob must lie in [0, 1] and --r3_fraction in (0, 1).")
+    if args.inv_direction == "reverse":
+        args.inv_mode = "drop"  # the reversed form always removes R through the attention mask
     if args.inv_margin is None:
         args.inv_margin = DEFAULT_MARGIN[args.inv_mode]
     return args
 
 
+def object_aware(args) -> bool:
+    """Whether the run uses any term beyond forward R1, which switches to compositional arm names."""
+
+    return (args.inv_direction == "reverse" or args.spread_weight > 0 or args.r2_score != "none"
+            or args.r3_prob > 0)
+
+
 def arm_name(args) -> str:
-    mode = "" if args.inv_mode == "swap" else f"_{args.inv_mode}"
     teacher = "" if args.inv_teacher == "target" else f"_{args.inv_teacher}"
-    return f"{args.model}_r1_w{args.inv_weight:g}{mode}{teacher}"
+    if not object_aware(args):
+        mode = "" if args.inv_mode == "swap" else f"_{args.inv_mode}"
+        return f"{args.model}_r1_w{args.inv_weight:g}{mode}{teacher}"
+    parts = []
+    if args.inv_weight > 0:
+        direction = "rev" if args.inv_direction == "reverse" else ""
+        mode = "" if args.inv_direction == "reverse" or args.inv_mode == "drop" else "swap"
+        parts.append(f"r1{direction}{mode}{args.inv_weight:g}{teacher}")
+    if args.spread_weight > 0:
+        parts.append(f"spread{args.spread_weight:g}")
+    if args.r2_score != "none":
+        parts.append(f"r2{SCORE_TAGS[args.r2_score]}{args.r2_temperature:g}")
+    if args.r3_prob > 0:
+        parts.append(f"r3{SCORE_TAGS[args.r3_score]}{args.r3_prob:g}")
+    return "_".join([args.model, *parts])
 
 
 def seed_everything(seed: int) -> None:
@@ -149,7 +209,7 @@ class Evaluator:
         self.dataset, self.train, self.evaluation = dataset, train, evaluation
         self.share_train, self.share_eval = shares
         self.options = Namespace(batch_size=args.eval_batch_size, num_workers=args.num_workers, device=args.device,
-                                 skip_context=True, fraction_list=[0.1])
+                                 skip_context=True, fraction_list=list(READOUT_FRACTIONS))
         self.l2 = args.l2
         count = min(args.stats_images, len(evaluation))
         self.stats_images = torch.stack([evaluation[index][0] for index in range(count)]) if count else None
@@ -178,18 +238,26 @@ class Evaluator:
         probes = Probes(self.l2, groups, GROUP_NAMES[DATASET])
         rows = probe_rows(self.dataset, self.train, train)
         isolation = isolation_block(train, evaluation, rows, probes, self.options)["target"]
-        readout = probe_entry(train, evaluation, READOUT, rows, probes)
-        return {"isolation": isolation, "border_contrast_top10": readout, "representation": spread,
-                "headline": headline(isolation, readout) | spread}
+        readouts = {f"border_contrast_top{round(100 * fraction)}":
+                    probe_entry(train, evaluation, f"foreground/border_contrast/{fraction:g}", rows, probes)
+                    for fraction in READOUT_FRACTIONS}
+        # Whitening statistics come from all training images, without labels.
+        train["whitened/all"], evaluation["whitened/all"] = pca_whiten(train["target/full/all"],
+                                                                       evaluation["target/full/all"])
+        readouts["whitened"] = probe_entry(train, evaluation, "whitened/all", rows, probes)
+        return {"isolation": isolation, "border_contrast_top10": readouts["border_contrast_top10"],
+                "readouts": readouts, "representation": spread,
+                "headline": headline(isolation, readouts) | spread}
 
 
-def headline(isolation: dict, readout: dict) -> dict:
+def headline(isolation: dict, readouts: dict) -> dict:
     """The numbers the report tracks, flat for W&B."""
 
     def wga(entry: dict, split: str) -> float:
         return entry[split]["worst_group_accuracy"]
 
     full = isolation["full/all"]
+    readout = readouts["border_contrast_top10"]
     return {
         "worst_group_accuracy": wga(full, "cb_train"),
         "worst_group_accuracy_balanced": wga(full, "ds_train"),
@@ -199,11 +267,28 @@ def headline(isolation: dict, readout: dict) -> dict:
         "bird_alone_wga": wga(isolation["bird_input"], "cb_train"),
         "border_contrast_wga": wga(readout, "cb_train"),
         "border_contrast_wga_balanced": wga(readout, "ds_train"),
+        "border_contrast20_wga": wga(readouts["border_contrast_top20"], "cb_train"),
+        "border_contrast20_wga_balanced": wga(readouts["border_contrast_top20"], "ds_train"),
+        "whitened_wga": wga(readouts["whitened"], "cb_train"),
+        "whitened_wga_balanced": wga(readouts["whitened"], "ds_train"),
         "class_from_background": isolation["full/background_region"]["class_decodable"],
         "class_from_background_alone": isolation["background_input"]["class_decodable"],
         "background_from_bird": isolation["full/bird_region"]["background_decodable"],
         "background_from_bird_alone": isolation["bird_input"]["background_decodable"],
     }
+
+
+@torch.no_grad()
+def official_spread(model: ContinuedIJEPA, loader, args, batches: int = 4) -> dict[str, torch.Tensor]:
+    """Spread of the official context encoder's full-image tokens on a few training batches (no labels)."""
+
+    token_batches = []
+    for index, (images, _, _) in enumerate(loader):
+        if index == batches:
+            break
+        with autocast(args.device):
+            token_batches.append(model.context_tokens(images.to(args.device)).float())
+    return spread_reference(token_batches)
 
 
 def parameter_groups(model: ContinuedIJEPA, args) -> list[dict]:
@@ -220,32 +305,70 @@ def parameter_groups(model: ContinuedIJEPA, args) -> list[dict]:
     return groups
 
 
+def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: torch.Generator, reference, args
+                      ) -> tuple[torch.Tensor, dict[str, float]]:
+    """The total loss of one batch and the values to log. Runs under autocast."""
+
+    batch = len(images)
+    masks = sample_masks(batch, model.grid, generator, args.inv_scale)
+    partner = torch.roll(torch.arange(batch), 1)
+    logs: dict[str, float] = {}
+    target_tokens = model.target_tokens(images)
+    if args.r3_prob > 0:
+        scores = object_scores(target_tokens, model.grid, args.r3_score)
+        foreground = foreground_mask(scores, args.r3_fraction, model.grid, args.r3_margin)
+        use = torch.rand(batch, generator=generator) < args.r3_prob
+        images, replaced = recombine(images, foreground, use, derangement(batch, generator), model.patch_size)
+        target_tokens = model.target_tokens(images)
+        logs["r3_replaced"] = float(replaced.float().mean())
+    weights = None
+    if args.r2_score != "none":
+        weights = object_weights(object_scores(target_tokens, model.grid, args.r2_score), args.r2_temperature)
+        logs["r2_max_weight"] = float(weights.max(dim=1).values.mean())
+    ijepa = model.ijepa_loss(images, masks, target_tokens, weights)
+    loss = ijepa
+    student = None
+    if args.inv_direction == "reverse":
+        if args.inv_weight > 0:
+            inv, share, student = model.reverse_invariance_loss(images, masks["region"], args.inv_margin,
+                                                                args.inv_teacher)
+            loss = loss + args.inv_weight * inv
+            logs.update(inv_loss=float(inv), inv_share=share)
+    elif args.inv_weight > 0:
+        inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
+                                   target_tokens, mode=args.inv_mode)
+        loss = loss + args.inv_weight * inv
+        logs.update(inv_loss=float(inv), inv_share=share)
+    elif not object_aware(args):
+        # The R1 control logs the invariance loss without gradient, as in the first runs.
+        with torch.no_grad():
+            inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
+                                       target_tokens, mode=args.inv_mode)
+        logs.update(inv_loss=float(inv), inv_share=share)
+    if args.spread_weight > 0:
+        if student is None:
+            student = model.context_tokens(images)
+        spread, parts = spread_loss(student, reference)
+        loss = loss + args.spread_weight * spread
+        logs.update(spread_loss=float(spread), **parts)
+    logs.update(loss=float(loss), ijepa_loss=float(ijepa))
+    return loss, logs
+
+
 def train_epoch(model: ContinuedIJEPA, loader, optimizer, scaler, schedule, generator, step: int, total_steps: int,
-                run, args) -> tuple[dict, int]:
+                run, args, reference=None) -> tuple[dict, int]:
     model.train()
-    sums = {"loss": 0.0, "ijepa_loss": 0.0, "inv_loss": 0.0, "inv_share": 0.0}
+    sums: dict[str, float] = {}
     batches = 0
     for images, _, _ in loader:  # labels and metadata stay unused
         images = images.to(args.device, non_blocking=True)
         factor = schedule(step)
         for group in optimizer.param_groups:
             group["lr"] = group["base_lr"] * factor
-        masks = sample_masks(len(images), model.grid, generator, args.inv_scale)
-        partner = torch.roll(torch.arange(len(images)), 1)
         with autocast(args.device):
-            target_tokens = model.target_tokens(images)
-            ijepa = model.ijepa_loss(images, masks, target_tokens)
-            if args.inv_weight > 0:
-                inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
-                                           target_tokens, mode=args.inv_mode)
-                loss = ijepa + args.inv_weight * inv
-            else:
-                with torch.no_grad():
-                    inv, share = model.r1_loss(images, masks["region"], partner, args.inv_margin, args.inv_teacher,
-                                               target_tokens, mode=args.inv_mode)
-                loss = ijepa
+            loss, values = train_step_losses(model, images, generator, reference, args)
         if not torch.isfinite(loss):
-            raise FloatingPointError(f"Non-finite loss at step {step}: I-JEPA {float(ijepa)}, invariance {float(inv)}")
+            raise FloatingPointError(f"Non-finite loss at step {step}: {values}")
         optimizer.zero_grad(set_to_none=True)
         scaler.scale(loss).backward()
         scaler.step(optimizer)
@@ -253,9 +376,8 @@ def train_epoch(model: ContinuedIJEPA, loader, optimizer, scaler, schedule, gene
         momentum = momentum_at(step, total_steps, *args.ema)
         model.update_target(momentum)
         step += 1
-        values = {"loss": float(loss), "ijepa_loss": float(ijepa), "inv_loss": float(inv), "inv_share": share}
         for key, value in values.items():
-            sums[key] += value
+            sums[key] = sums.get(key, 0.0) + value
         batches += 1
         if run is not None and step % args.log_every == 0:
             run.log({f"train/{key}": value for key, value in values.items()}
@@ -308,6 +430,11 @@ def main(argv: list[str] | None = None) -> Path:
     total_steps = args.epochs * len(loader)
     warmup_steps = int(round(args.warmup_epochs * len(loader)))
     schedule = lambda step: warmup_cosine(step, total_steps, warmup_steps)  # noqa: E731
+    reference = None
+    if args.spread_weight > 0:
+        reference = official_spread(model, loader, args)
+        print(f"[INFO] Official token spread: mean per-dimension std {float(reference['std'].mean()):.4f}, "
+              f"mean squared off-diagonal correlation {float(reference['off_diagonal']):.5f}", flush=True)
 
     run = None
     if args.use_wandb:
@@ -316,7 +443,7 @@ def main(argv: list[str] | None = None) -> Path:
         run = wandb.init(project=args.wandb_name, entity=args.entity,
                          config={key: value for key, value in vars(args).items() if key != "entity"} | {"arm": arm},
                          name=f"{arm}_tb{args.trainable_blocks}_e{args.epochs}_lr{args.lr:g}_S{args.seed}",
-                         tags=["ijepa_r1", "continued_pretraining", eval_split])
+                         tags=sorted({"ijepa_r1", args.study, "continued_pretraining", eval_split}))
 
     history: list[dict] = []
     evaluations: list[dict] = []
@@ -339,10 +466,11 @@ def main(argv: list[str] | None = None) -> Path:
     if args.eval_start:
         evaluate(0, step)
     for epoch in range(1, args.epochs + 1):
-        stats, step = train_epoch(model, loader, optimizer, scaler, schedule, generator, step, total_steps, run, args)
+        stats, step = train_epoch(model, loader, optimizer, scaler, schedule, generator, step, total_steps, run, args,
+                                  reference)
         history.append({"epoch": epoch, "train": stats})
-        print(f"[epoch {epoch}/{args.epochs}] loss {stats['loss']:.4f} I-JEPA {stats['ijepa_loss']:.4f} "
-              f"invariance {stats['inv_loss']:.4f} ({100 * stats['inv_share']:.0f}% of patches) "
+        terms = " ".join(f"{key} {value:.4f}" for key, value in stats.items() if key not in ("loss", "ijepa_loss"))
+        print(f"[epoch {epoch}/{args.epochs}] loss {stats['loss']:.4f} I-JEPA {stats['ijepa_loss']:.4f} {terms} "
               f"| {time.time() - started:.0f} s", flush=True)
         if epoch % args.eval_every == 0 or epoch == args.epochs:
             evaluate(epoch, step)
@@ -354,6 +482,8 @@ def main(argv: list[str] | None = None) -> Path:
         torch.save({"model": args.model, "arm": arm, "attempt_id": args.attempt_id,
                     "trainable_blocks": args.trainable_blocks, "inv_weight": args.inv_weight,
                     "inv_teacher": args.inv_teacher, "inv_mode": args.inv_mode, "epochs": args.epochs,
+                    "inv_direction": args.inv_direction, "spread_weight": args.spread_weight,
+                    "r2_score": args.r2_score, "r3_prob": args.r3_prob,
                     "state": model.trained_state()},
                    checkpoint_path)
         print(f"[INFO] Saved continued parameters to {checkpoint_path}", flush=True)
