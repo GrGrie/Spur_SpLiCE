@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
-# Submit the I-JEPA regularizer comparison on Waterbirds (IN-1k, 20 epochs, test split). One job per arm,
-# each scripts/ijepa_regularizers.sbatch, so each .out file announces its own run.json.
+# Submit the I-JEPA regularizer comparison on Waterbirds (IN-1k, 20 epochs). One job per arm, each
+# scripts/ijepa_regularizers.sbatch, so each .out file announces its own run.json.
+#
+# Jobs evaluate on validation and write to the study ijepa_regularizers_v2 (paired RNG streams, fixed
+# stats sample, corrected probe protocols). FINAL_TEST=1 evaluates on test: use it once, for a comparison
+# whose arms, readout and checkpoint rule were fixed on validation. The first sweep (study
+# ijepa_regularizers) evaluated on test; treat those numbers as pilot evidence.
 #
 #   bash scripts/submit_ijepa_regularizers.sh                    # the 7 main arms, seed 0
 #   ARMS="control r1rev all" SEEDS="1 2" bash scripts/submit_ijepa_regularizers.sh
@@ -25,6 +30,11 @@ set -euo pipefail
 ARMS="${ARMS:-control r1rev r1rev03 r2 r3 r1rev_r3 all}"
 SEEDS="${SEEDS:-0}"
 MODEL="${MODEL:-ijepa_vith14_in1k}"
+STUDY="${STUDY:-ijepa_regularizers_v2}"
+SPLIT_FLAG=()
+if [[ "${FINAL_TEST:-0}" == 1 ]]; then
+  SPLIT_FLAG=(--final_test)
+fi
 
 arm_options() {
   local r1rev=(--inv_direction reverse --inv_weight 1 --spread_weight 1)
@@ -48,7 +58,7 @@ for seed in ${SEEDS}; do
   for arm in ${ARMS}; do
     options="$(arm_options "${arm}")"
     # shellcheck disable=SC2086 # the presets are space-separated options
-    MODEL="${MODEL}" SEED="${seed}" sbatch --job-name="ijepa-reg-${arm}-s${seed}" \
-      scripts/ijepa_regularizers.sbatch --final_test ${options} "$@"
+    MODEL="${MODEL}" SEED="${seed}" STUDY="${STUDY}" sbatch --job-name="ijepa-reg-${arm}-s${seed}" \
+      scripts/ijepa_regularizers.sbatch ${SPLIT_FLAG[@]+"${SPLIT_FLAG[@]}"} ${options} "$@"
   done
 done

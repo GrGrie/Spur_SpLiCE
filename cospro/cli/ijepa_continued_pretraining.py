@@ -27,9 +27,19 @@ training (``--eval_start``), every ``--eval_every`` epochs and after the last ep
 encoder is evaluated as in round 2 of the I-JEPA diagnostics: logistic probes trained on ``cb_train``
 (biased) and ``ds_train`` (group-balanced) read the mean of all patch tokens, the bird or background
 region of the whole image and the bird or background presented alone (CUB masks, evaluation only), plus
-the label-free top-10 % and top-20 % border-contrast readouts and a PCA-whitened mean of all tokens. The headline is the worst-group accuracy of the
+the label-free top-10 % and top-20 % border-contrast readouts. The headline is the worst-group accuracy of the
 biased probe on all patch tokens. Each evaluation also records how spread out the target tokens are
 (standard deviation and effective rank of tokens and of image vectors) to detect a partial collapse.
+
+Probe protocol. The legacy probe subsets keep the first rows of every group and the metadata is sorted
+by species, so the legacy biased probe sees 47 of 154 land-bird species. Each evaluation therefore also
+fits the mean pool and the top-10 % readout on all training images (``*_full_train``) and on
+``--probe_draws`` uniform draws with the legacy quotas (``*_random_cb``); ``cospro.cli.ijepa_reprobe``
+holds the full comparison. Evaluation runs on validation unless ``--final_test`` is given.
+
+Pairing. Loader order and crops, I-JEPA masks, R3 donors and the spread reference each draw from their
+own generator, so arms with the same seed see the same images, crops and masks; ``receipts`` in run.json
+records the first batch's checksum and mask hash to check it.
 
 Outputs: ``outputs/seeds/<study>/seed_<NN>/<arm>/<attempt>/run.json`` with the arm
 ``<model>_r1_w<inv_weight>[_drop][_<teacher>]`` and, unless ``--no-save_checkpoint``, the changed parameters of
@@ -41,6 +51,7 @@ diagnostics on it with ``cospro.cli.ijepa_diagnostics_round2 --continued <contin
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import random
 import time
@@ -57,7 +68,7 @@ from cospro.cli.ijepa_diagnostics_round2 import (
 )
 from cospro.config.settings import wandb_entity
 from cospro.data.registry import dataset_class
-from cospro.evaluation.jepa_diagnostics import pca_whiten
+from cospro.evaluation.probe_protocol import fit_and_score, group_ids, probe_protocols, summarize
 from cospro.evaluation.protocol import resolve_evaluation_split
 from cospro.methods.context_invariance import (
     DEFAULT_MARGIN, MODES, TEACHERS, ContinuedIJEPA, momentum_at, representation_stats, sample_masks,
@@ -75,6 +86,10 @@ DATASET = "waterbirds"
 TRAIN_SPLITS = ("train", "cb_train")
 READOUT = "foreground/border_contrast/0.1"
 READOUT_FRACTIONS = (0.1, 0.2)
+#: Seed of the fixed random sample of evaluation images whose token spread is recorded.
+STATS_SEED = 0
+#: Offsets of the per-purpose generators from --seed: masks keep the seed itself, as in the first runs.
+MIX_SEED_OFFSET, REFERENCE_SEED_OFFSET = 1, 2
 DIRECTIONS = ("forward", "reverse")
 
 
@@ -124,6 +139,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--r3_replace", default="shared", choices=REPLACE_MODES,
                         help="R3: shared swaps patches that are background in both images; all swaps every "
                              "patch outside the image's own object region.")
+    parser.add_argument("--probe_draws", type=int, default=3,
+                        help="Uniform draws with the legacy biased quotas fitted at every evaluation.")
     parser.add_argument("--stats_images", type=int, default=256,
                         help="Evaluation images whose target tokens give the spread statistics.")
     # Optimization
@@ -155,7 +172,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--entity", default=wandb_entity())
     parser.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = parser.parse_args(argv)
-    if args.epochs < 1 or args.batch_size < 2 or args.eval_every < 1:
+    if args.epochs < 1 or args.batch_size < 2 or args.eval_every < 1 or args.probe_draws < 1:
         parser.error("--epochs and --eval_every must be positive and --batch_size at least 2.")
     if args.inv_weight < 0 or args.spread_weight < 0:
         parser.error("--inv_weight and --spread_weight must be non-negative.")
@@ -216,7 +233,16 @@ class Evaluator:
                                  skip_context=True, fraction_list=list(READOUT_FRACTIONS))
         self.l2 = args.l2
         count = min(args.stats_images, len(evaluation))
-        self.stats_images = torch.stack([evaluation[index][0] for index in range(count)]) if count else None
+        # A fixed random sample: the split is sorted by species, so its first images cover few species.
+        order = torch.randperm(len(evaluation), generator=torch.Generator().manual_seed(STATS_SEED))[:count]
+        self.stats_images = torch.stack([evaluation[int(index)][0] for index in order]) if count else None
+        metadata = dataset.metadata_array[torch.as_tensor(train.indices)]
+        self.train_groups = group_ids(metadata[:, 1], metadata[:, 0])
+        position = {int(index): row for row, index in enumerate(train.indices)}
+        legacy = {name: torch.tensor(sorted(position[int(i)] for i in dataset.get_subset(split).indices))
+                  for name, split in (("cb", "cb_train"), ("ds", "ds_train"))}
+        protocols = probe_protocols(self.train_groups, legacy, args.probe_draws)
+        self.protocols = {name: protocols[name] for name in ("full_train", "random_cb")}
 
     @torch.no_grad()
     def spread(self, model: ContinuedIJEPA) -> dict:
@@ -245,13 +271,34 @@ class Evaluator:
         readouts = {f"border_contrast_top{round(100 * fraction)}":
                     probe_entry(train, evaluation, f"foreground/border_contrast/{fraction:g}", rows, probes)
                     for fraction in READOUT_FRACTIONS}
-        # Whitening statistics come from all training images, without labels.
-        train["whitened/all"], evaluation["whitened/all"] = pca_whiten(train["target/full/all"],
-                                                                       evaluation["target/full/all"])
-        readouts["whitened"] = probe_entry(train, evaluation, "whitened/all", rows, probes)
+        protocols = self.protocol_block(train, evaluation, groups)
         return {"isolation": isolation, "border_contrast_top10": readouts["border_contrast_top10"],
-                "readouts": readouts, "representation": spread,
-                "headline": headline(isolation, readouts) | spread}
+                "readouts": readouts, "protocols": protocols, "representation": spread,
+                "headline": headline(isolation, readouts) | protocol_headline(protocols) | spread}
+
+    def protocol_block(self, train: dict, evaluation: dict, groups: torch.Tensor) -> dict:
+        """The mean pool and top-10 % readout fitted on all training images and on random legacy-quota draws."""
+
+        block = {}
+        for readout, key in (("mean", "target/full/all"), ("bc10", READOUT)):
+            block[readout] = {
+                protocol: summarize([fit_and_score(train[key], train["y"], rows, evaluation[key], evaluation["y"],
+                                                   groups, self.l2) for rows in row_sets])
+                for protocol, row_sets in self.protocols.items()}
+        return block
+
+
+def protocol_headline(protocols: dict) -> dict:
+    """WGA of the corrected protocols, flat for W&B."""
+
+    flat = {}
+    for readout, prefix in (("mean", "wga"), ("bc10", "border_contrast_wga")):
+        for protocol in ("full_train", "random_cb"):
+            entry = protocols[readout][protocol]["worst_group_accuracy"]
+            flat[f"{prefix}_{protocol}"] = entry["mean"]
+            if protocol == "random_cb":
+                flat[f"{prefix}_{protocol}_std"] = entry["std"]
+    return flat
 
 
 def headline(isolation: dict, readouts: dict) -> dict:
@@ -273,8 +320,6 @@ def headline(isolation: dict, readouts: dict) -> dict:
         "border_contrast_wga_balanced": wga(readout, "ds_train"),
         "border_contrast20_wga": wga(readouts["border_contrast_top20"], "cb_train"),
         "border_contrast20_wga_balanced": wga(readouts["border_contrast_top20"], "ds_train"),
-        "whitened_wga": wga(readouts["whitened"], "cb_train"),
-        "whitened_wga_balanced": wga(readouts["whitened"], "ds_train"),
         "class_from_background": isolation["full/background_region"]["class_decodable"],
         "class_from_background_alone": isolation["background_input"]["class_decodable"],
         "background_from_bird": isolation["full/bird_region"]["background_decodable"],
@@ -284,7 +329,11 @@ def headline(isolation: dict, readouts: dict) -> dict:
 
 @torch.no_grad()
 def official_spread(model: ContinuedIJEPA, loader, args, batches: int = 4) -> dict[str, torch.Tensor]:
-    """Spread of the official context encoder's full-image tokens on a few training batches (no labels)."""
+    """Spread of the official context encoder's full-image tokens on a few training batches (no labels).
+
+    ``loader`` must be a loader of its own: iterating the training loader here would shift its shuffling
+    and crops against the arms without the spread term.
+    """
 
     token_batches = []
     for index, (images, _, _) in enumerate(loader):
@@ -309,21 +358,38 @@ def parameter_groups(model: ContinuedIJEPA, args) -> list[dict]:
     return groups
 
 
-def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: torch.Generator, reference, args
+def mask_hash(masks: dict[str, torch.Tensor]) -> str:
+    digest = hashlib.sha256()
+    for key in sorted(masks):
+        digest.update(masks[key].to(torch.uint8).cpu().numpy().tobytes())
+    return digest.hexdigest()[:16]
+
+
+def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: torch.Generator, reference, args,
+                      mix_generator: torch.Generator | None = None, receipt: dict | None = None
                       ) -> tuple[torch.Tensor, dict[str, float]]:
-    """The total loss of one batch and the values to log. Runs under autocast."""
+    """The total loss of one batch and the values to log. Runs under autocast.
+
+    ``generator`` draws the I-JEPA masks and the R1 region, ``mix_generator`` (default: ``generator``) the
+    R3 donors. An empty ``receipt`` dict receives the batch checksum, mask hash and donors.
+    """
 
     batch = len(images)
     masks = sample_masks(batch, model.grid, generator, args.inv_scale)
+    if receipt is not None and not receipt:
+        receipt.update(batch_checksum=round(float(images.double().sum()), 3), mask_sha256=mask_hash(masks))
+    mix_generator = generator if mix_generator is None else mix_generator
     partner = torch.roll(torch.arange(batch), 1)
     logs: dict[str, float] = {}
     target_tokens = model.target_tokens(images)
     if args.r3_prob > 0:
         scores = object_scores(target_tokens, model.grid, args.r3_score)
         foreground = foreground_mask(scores, args.r3_fraction, model.grid, args.r3_margin)
-        use = torch.rand(batch, generator=generator) < args.r3_prob
-        images, replaced = recombine(images, foreground, use, derangement(batch, generator), model.patch_size,
-                                     args.r3_replace)
+        use = torch.rand(batch, generator=mix_generator) < args.r3_prob
+        donors = derangement(batch, mix_generator)
+        images, replaced = recombine(images, foreground, use, donors, model.patch_size, args.r3_replace)
+        if receipt is not None and "donors" not in receipt:
+            receipt.update(donors=donors.tolist(), recombined=use.tolist())
         target_tokens = model.target_tokens(images)
         logs["r3_replaced"] = float(replaced.float().mean())
     weights = None
@@ -361,7 +427,7 @@ def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: to
 
 
 def train_epoch(model: ContinuedIJEPA, loader, optimizer, scaler, schedule, generator, step: int, total_steps: int,
-                run, args, reference=None) -> tuple[dict, int]:
+                run, args, reference=None, mix_generator=None, receipt: dict | None = None) -> tuple[dict, int]:
     model.train()
     sums: dict[str, float] = {}
     batches = 0
@@ -371,7 +437,7 @@ def train_epoch(model: ContinuedIJEPA, loader, optimizer, scaler, schedule, gene
         for group in optimizer.param_groups:
             group["lr"] = group["base_lr"] * factor
         with autocast(args.device):
-            loss, values = train_step_losses(model, images, generator, reference, args)
+            loss, values = train_step_losses(model, images, generator, reference, args, mix_generator, receipt)
         if not torch.isfinite(loss):
             raise FloatingPointError(f"Non-finite loss at step {step}: {values}")
         optimizer.zero_grad(set_to_none=True)
@@ -421,7 +487,10 @@ def main(argv: list[str] | None = None) -> Path:
     shares = load_bird_shares(args.cub_root, args.data_folder, dataset, [probe_train, evaluation], spec.image_size, grid)
     evaluator = Evaluator(dataset, probe_train, evaluation, tuple(shares), args)
 
+    # One generator per purpose, so an arm that draws more (R3, the spread reference) leaves the loader
+    # order, crops and masks of the other arms with the same seed unchanged.
     generator = torch.Generator().manual_seed(args.seed)
+    mix_generator = torch.Generator().manual_seed(args.seed + MIX_SEED_OFFSET)
     loader = DataLoader(images, batch_size=args.batch_size, shuffle=True, drop_last=True,
                         generator=torch.Generator().manual_seed(args.seed), num_workers=args.num_workers,
                         pin_memory=args.device.startswith("cuda"))
@@ -437,7 +506,10 @@ def main(argv: list[str] | None = None) -> Path:
     schedule = lambda step: warmup_cosine(step, total_steps, warmup_steps)  # noqa: E731
     reference = None
     if args.spread_weight > 0:
-        reference = official_spread(model, loader, args)
+        reference_loader = DataLoader(images, batch_size=args.batch_size, shuffle=True, drop_last=True,
+                                      generator=torch.Generator().manual_seed(args.seed + REFERENCE_SEED_OFFSET),
+                                      num_workers=args.num_workers)
+        reference = official_spread(model, reference_loader, args)
         print(f"[INFO] Official token spread: mean per-dimension std {float(reference['std'].mean()):.4f}, "
               f"mean squared off-diagonal correlation {float(reference['off_diagonal']):.5f}", flush=True)
 
@@ -451,6 +523,7 @@ def main(argv: list[str] | None = None) -> Path:
                          tags=sorted({"ijepa_r1", args.study, "continued_pretraining", eval_split}))
 
     history: list[dict] = []
+    receipt: dict = {}
     evaluations: list[dict] = []
     started = time.time()
 
@@ -472,7 +545,7 @@ def main(argv: list[str] | None = None) -> Path:
         evaluate(0, step)
     for epoch in range(1, args.epochs + 1):
         stats, step = train_epoch(model, loader, optimizer, scaler, schedule, generator, step, total_steps, run, args,
-                                  reference)
+                                  reference, mix_generator, receipt if epoch == 1 else None)
         history.append({"epoch": epoch, "train": stats})
         terms = " ".join(f"{key} {value:.4f}" for key, value in stats.items() if key not in ("loss", "ijepa_loss"))
         print(f"[epoch {epoch}/{args.epochs}] loss {stats['loss']:.4f} I-JEPA {stats['ijepa_loss']:.4f} {terms} "
@@ -509,6 +582,8 @@ def main(argv: list[str] | None = None) -> Path:
         "worst_group_accuracy": {"biased_probe": final["headline"]["worst_group_accuracy"],
                                  "balanced_probe": final["headline"]["worst_group_accuracy_balanced"]},
         "checkpoint": str(checkpoint_path) if checkpoint_path else None,
+        "receipts": {"first_step": receipt, "mix_seed_offset": MIX_SEED_OFFSET,
+                     "reference_seed_offset": REFERENCE_SEED_OFFSET, "stats_seed": STATS_SEED},
         "seconds": round(time.time() - started, 1),
     }
     path = atomic_write_json(output_dir / "run.json", payload)

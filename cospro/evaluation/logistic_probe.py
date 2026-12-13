@@ -24,11 +24,16 @@ class LogisticEpoch:
 
 
 def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
-                       l2=1e-3, tolerance=1e-6, max_epochs=200, parameters=None):
+                       l2=1e-3, tolerance=1e-6, max_epochs=200, parameters=None, standardize=True,
+                       verbose=True):
     """Fit mean CE + l2/2 * ||W||²; do not penalize the intercept.
 
     A ``parameters`` dict, when given, receives the fitted ``weight`` and ``bias`` together with the
     standardization ``mean`` and ``scale`` they act after.
+
+    ``standardize=False`` skips the step below and fits on the features as given (for features that
+    are already whitened, where per-feature standardization would undo the shrinkage of the whitening).
+    ``verbose=False`` silences the per-epoch log.
 
     Center and standardize each feature using training statistics only. This
     affine transform preserves the linear hypothesis class. CPU float64 avoids
@@ -49,9 +54,12 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
         raise ValueError("Probe features must be finite.")
     if len(torch.unique(y)) != num_classes:
         raise ValueError("Every probe class must occur in its training split.")
-    mean = x.mean(0)
-    scale = x.std(0, correction=0)
-    scale = torch.where(scale > 1e-8, scale, torch.ones_like(scale))
+    if standardize:
+        mean = x.mean(0)
+        scale = x.std(0, correction=0)
+        scale = torch.where(scale > 1e-8, scale, torch.ones_like(scale))
+    else:
+        mean, scale = torch.zeros(x.shape[1], dtype=x.dtype), torch.ones(x.shape[1], dtype=x.dtype)
     x, v = (x - mean) / scale, (v - mean) / scale
     # Zero initialization needs no random draws and is sufficient for convex LR.
     weight = torch.zeros(num_classes, x.shape[1], dtype=torch.float64, requires_grad=True)
@@ -81,7 +89,9 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
                                    float(F.cross_entropy(eval_logits, vy)), eval_logits.argmax(1))
         history.append(record)
         stable = stable + 1 if grad <= tolerance else 0
-        print(f"Logistic epoch {epoch}: objective={objective:.8f}, gradient_max={grad:.3g}, stable={stable}/10", flush=True)
+        if verbose:
+            print(f"Logistic epoch {epoch}: objective={objective:.8f}, gradient_max={grad:.3g}, stable={stable}/10",
+                  flush=True)
         if stable >= 10:
             if parameters is not None:
                 parameters.update(weight=weight.detach().clone(), bias=bias.detach().clone(),
@@ -89,7 +99,8 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
             return list(history), {
                 "converged": True, "epochs": epoch, "gradient_max": grad,
                 "objective": objective, "l2": l2, "tolerance": tolerance,
-                "averaging_window": 10, "normalization": "train_feature_standardization",
+                "averaging_window": 10,
+                "normalization": "train_feature_standardization" if standardize else "none",
                 "solver": "full_batch_lbfgs", "stable_epochs": stable,
             }
     raise RuntimeError(f"Logistic probe did not converge in {max_epochs} epochs: gradient={grad:.3g}, tolerance={tolerance:.3g}. No successful result was recorded.")
