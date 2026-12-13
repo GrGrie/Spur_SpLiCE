@@ -63,7 +63,7 @@ from cospro.methods.context_invariance import (
     DEFAULT_MARGIN, MODES, TEACHERS, ContinuedIJEPA, momentum_at, representation_stats, sample_masks,
 )
 from cospro.methods.object_aware import (
-    SCORE_TAGS, SCORES, derangement, foreground_mask, object_scores, object_weights, recombine, spread_loss,
+    REPLACE_MODES, SCORE_TAGS, SCORES, derangement, foreground_mask, object_scores, object_weights, recombine, spread_loss,
     spread_reference,
 )
 from cospro.methods.partial_finetune import warmup_cosine
@@ -121,6 +121,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--r3_fraction", type=float, default=0.15,
                         help="R3: share of patches with the highest score taken as the object (the bird is ~13 %%).")
     parser.add_argument("--r3_margin", type=int, default=1, help="R3: patches the object region grows by.")
+    parser.add_argument("--r3_replace", default="shared", choices=REPLACE_MODES,
+                        help="R3: shared swaps patches that are background in both images; all swaps every "
+                             "patch outside the image's own object region.")
     parser.add_argument("--stats_images", type=int, default=256,
                         help="Evaluation images whose target tokens give the spread statistics.")
     # Optimization
@@ -187,7 +190,8 @@ def arm_name(args) -> str:
     if args.r2_score != "none":
         parts.append(f"r2{SCORE_TAGS[args.r2_score]}{args.r2_temperature:g}")
     if args.r3_prob > 0:
-        parts.append(f"r3{SCORE_TAGS[args.r3_score]}{args.r3_prob:g}")
+        replace = "" if args.r3_replace == "shared" else f"{args.r3_replace}"
+        parts.append(f"r3{SCORE_TAGS[args.r3_score]}{args.r3_prob:g}{replace}")
     return "_".join([args.model, *parts])
 
 
@@ -318,7 +322,8 @@ def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: to
         scores = object_scores(target_tokens, model.grid, args.r3_score)
         foreground = foreground_mask(scores, args.r3_fraction, model.grid, args.r3_margin)
         use = torch.rand(batch, generator=generator) < args.r3_prob
-        images, replaced = recombine(images, foreground, use, derangement(batch, generator), model.patch_size)
+        images, replaced = recombine(images, foreground, use, derangement(batch, generator), model.patch_size,
+                                     args.r3_replace)
         target_tokens = model.target_tokens(images)
         logs["r3_replaced"] = float(replaced.float().mean())
     weights = None
@@ -483,7 +488,7 @@ def main(argv: list[str] | None = None) -> Path:
                     "trainable_blocks": args.trainable_blocks, "inv_weight": args.inv_weight,
                     "inv_teacher": args.inv_teacher, "inv_mode": args.inv_mode, "epochs": args.epochs,
                     "inv_direction": args.inv_direction, "spread_weight": args.spread_weight,
-                    "r2_score": args.r2_score, "r3_prob": args.r3_prob,
+                    "r2_score": args.r2_score, "r3_prob": args.r3_prob, "r3_replace": args.r3_replace,
                     "state": model.trained_state()},
                    checkpoint_path)
         print(f"[INFO] Saved continued parameters to {checkpoint_path}", flush=True)

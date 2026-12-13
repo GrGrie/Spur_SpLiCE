@@ -59,6 +59,9 @@ class ObjectAwareTermTests(unittest.TestCase):
         patches = composite[0, 0].unfold(0, 7, 7).unfold(1, 7, 7).reshape(16, -1)[:, 0]
         torch.testing.assert_close(patches, torch.where(replaced[0], 1.0, 0.0))
         torch.testing.assert_close(composite[1], images[1])
+        _, replaced = recombine(images, foreground, torch.tensor([True, True]), partner, patch_size=7, replace="all")
+        self.assertEqual(int(replaced[0].sum()), 15, "full strength also replaces the partner's object region")
+        self.assertFalse(bool(replaced[0, 5]))
 
     def test_foreground_grows_by_the_margin(self):
         scores = torch.zeros(1, 16)
@@ -149,6 +152,8 @@ class ArmNameTests(unittest.TestCase):
                          "ijepa_vith14_in1k_r2ctr1")
         self.assertEqual(arm_name(arguments("--inv_weight", "0", "--r3_prob", "0.5")),
                          "ijepa_vith14_in1k_r3bc0.5")
+        self.assertEqual(arm_name(arguments("--inv_weight", "0", "--r3_prob", "1", "--r3_replace", "all")),
+                         "ijepa_vith14_in1k_r3bc1all")
 
 
 if __name__ == "__main__":

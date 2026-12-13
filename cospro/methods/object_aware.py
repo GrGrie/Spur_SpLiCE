@@ -11,8 +11,10 @@ signal no longer follows its area.
 
 ``R3`` (background recombination, flaw C): the estimated background of an image is replaced by the
 background of another image of the batch. On the composites the background no longer predicts the
-object, so the I-JEPA loss stops rewarding the co-occurrence. Only patches that are background in both
-images are replaced, so no second object is pasted in.
+object, so the I-JEPA loss stops rewarding the co-occurrence. ``replace="shared"`` swaps only patches that
+are background in both images, so no second object is pasted in; it replaced about a third of each
+composite in the first runs and left the background next to the object untouched. ``replace="all"``
+swaps every patch outside the image's own object region, the full-strength form.
 
 ``spread`` (protection against the partial collapse R1 caused): the per-dimension spread of the layer-
 normed context tokens may not fall below its value for the official checkpoint, and their mean squared
@@ -28,6 +30,7 @@ from cospro.evaluation.jepa_diagnostics import border_contrast, centre_prior, to
 from cospro.methods.context_invariance import dilate, swap_regions
 
 SCORES = ("border_contrast", "centre")
+REPLACE_MODES = ("shared", "all")
 #: Short names of the scores in arm names.
 SCORE_TAGS = {"border_contrast": "bc", "centre": "ctr"}
 
@@ -65,15 +68,20 @@ def derangement(count: int, generator: torch.Generator) -> torch.Tensor:
 
 
 def recombine(images: torch.Tensor, foreground: torch.Tensor, use: torch.Tensor, partner: torch.Tensor,
-              patch_size: int) -> tuple[torch.Tensor, torch.Tensor]:
+              patch_size: int, replace: str = "shared") -> tuple[torch.Tensor, torch.Tensor]:
     """``images`` whose background patches show ``images[partner]`` where ``use`` [batch] is set.
 
-    A patch is replaced when it lies outside the foreground of both its own image and the partner's.
+    ``shared``: a patch is replaced when it lies outside the foreground of both its own image and the
+    partner's. ``all``: every patch outside the image's own foreground is replaced.
     Returns the composites and the replaced patches [batch, patches].
     """
 
+    if replace not in REPLACE_MODES:
+        raise ValueError(f"replace must be one of {REPLACE_MODES}; got {replace!r}")
     foreground, use, partner = foreground.to(images.device), use.to(images.device), partner.to(images.device)
-    replaced = ~foreground & ~foreground[partner] & use[:, None]
+    replaced = ~foreground & use[:, None]
+    if replace == "shared":
+        replaced = replaced & ~foreground[partner]
     return swap_regions(images, replaced, partner, patch_size), replaced
 
 

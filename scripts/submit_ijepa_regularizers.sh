@@ -5,6 +5,8 @@
 #   bash scripts/submit_ijepa_regularizers.sh                    # the 7 main arms, seed 0
 #   ARMS="control r1rev all" SEEDS="1 2" bash scripts/submit_ijepa_regularizers.sh
 #   ARMS="r2ctr r3ctr spread" bash scripts/submit_ijepa_regularizers.sh     # ablations
+#   ARMS="control spread r2 r3" SEEDS="1 2" bash scripts/submit_ijepa_regularizers.sh   # round 2: seeds
+#   ARMS="r3full" SEEDS="0 1 2" bash scripts/submit_ijepa_regularizers.sh             # round 2: full R3
 #
 # Arms (all label-free; each targets one flaw of the diagnostics report):
 #   control     I-JEPA loss alone, the baseline every term must beat
@@ -16,6 +18,7 @@
 #   all         R1 reversed + spread + R2 + R3
 #   r2ctr r3ctr R2 / R3 with the centre prior instead of border contrast (does I-JEPA's own score matter?)
 #   spread      the spread term alone (does protecting the spread help by itself?)
+#   r3full      R3 at full strength: every image, every patch outside its own object region replaced
 # Arguments after the script name go to every job.
 
 set -euo pipefail
@@ -36,6 +39,7 @@ arm_options() {
     r2ctr)    echo "--inv_weight 0 --r2_score centre" ;;
     r3ctr)    echo "--inv_weight 0 --r3_prob 0.5 --r3_score centre" ;;
     spread)   echo "--inv_weight 0 --spread_weight 1" ;;
+    r3full)   echo "--inv_weight 0 --r3_prob 1 --r3_replace all" ;;
     *) echo "Unknown arm: $1" >&2; return 1 ;;
   esac
 }
