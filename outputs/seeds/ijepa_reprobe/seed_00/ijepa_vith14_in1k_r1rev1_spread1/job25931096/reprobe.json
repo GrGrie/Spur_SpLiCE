@@ -1,0 +1,4056 @@
+{
+  "arm": "ijepa_vith14_in1k_r1rev1_spread1",
+  "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_regularizers/seed_00/ijepa_vith14_in1k_r1rev1_spread1/job25884998/continued.pt",
+  "config": {
+    "attempt_id": "job25931096",
+    "batch_size": 64,
+    "ckpt": "",
+    "data_folder": "/home/xar68reb/Datasets",
+    "device": "cuda",
+    "draws": 5,
+    "final_test": false,
+    "l2": 0.001,
+    "model": "ijepa_vith14_in1k",
+    "num_workers": 4,
+    "random_pools": 3,
+    "readout_list": [
+      "mean",
+      "bc10",
+      "bc20",
+      "centre10",
+      "centre20",
+      "random10",
+      "soft_bc",
+      "whitened",
+      "whitened_std"
+    ],
+    "readouts": "mean,bc10,bc20,centre10,centre20,random10,soft_bc,whitened,whitened_std",
+    "run_json": "outputs/seeds/ijepa_regularizers/seed_00/ijepa_vith14_in1k_r1rev1_spread1/job25884998/run.json",
+    "shrinkage": 0.1,
+    "study": "ijepa_reprobe"
+  },
+  "eval_split": "val",
+  "group_names": [
+    "landbird on land",
+    "landbird on water",
+    "waterbird on land",
+    "waterbird on water"
+  ],
+  "protocol_group_counts": {
+    "full_train": [
+      3498,
+      184,
+      56,
+      1057
+    ],
+    "legacy_cb": [
+      1057,
+      56,
+      56,
+      1057
+    ],
+    "legacy_ds": [
+      56,
+      56,
+      56,
+      56
+    ],
+    "random_cb": [
+      1057,
+      56,
+      56,
+      1057
+    ],
+    "random_ds": [
+      56,
+      56,
+      56,
+      56
+    ],
+    "random_small_biased": [
+      106,
+      6,
+      6,
+      106
+    ]
+  },
+  "protocol_sizes": {
+    "full_train": [
+      4795
+    ],
+    "legacy_cb": [
+      2226
+    ],
+    "legacy_ds": [
+      224
+    ],
+    "random_cb": [
+      2226,
+      2226,
+      2226,
+      2226,
+      2226
+    ],
+    "random_ds": [
+      224,
+      224,
+      224,
+      224,
+      224
+    ],
+    "random_small_biased": [
+      224,
+      224,
+      224,
+      224,
+      224
+    ]
+  },
+  "results": {
+    "bc10": {
+      "full_train": {
+        "accuracy": {
+          "mean": 80.65,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.93,
+          66.09,
+          51.13,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 78.29,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          51.13
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.93,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 66.09,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 51.13,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.99,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 51.13,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 70.81,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          95.93,
+          39.06,
+          65.41,
+          99.25
+        ],
+        "group_mean_accuracy": {
+          "mean": 74.91,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          39.06
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.65,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 96.05,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 47.69,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 35.71,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 65.41,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 99.25,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 39.06,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 78.4,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          74.95,
+          79.18,
+          84.96,
+          81.2
+        ],
+        "group_mean_accuracy": {
+          "mean": 80.07,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          74.95
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 80.34,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 73.14,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 85.71,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 77.29,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 86.96,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 80.49,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 82.65,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 77.14,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 74.95,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 72.46,
+          "std": 1.64
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.7,
+          44.55,
+          59.1,
+          98.5
+        ],
+        "group_mean_accuracy": {
+          "mean": 74.71,
+          "std": 1.25
+        },
+        "per_draw_wga": [
+          48.71,
+          43.56,
+          47.64,
+          44.64,
+          38.2
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.7,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 44.55,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 59.1,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.5,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 44.55,
+          "std": 4.13
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 82.02,
+          "std": 1.96
+        },
+        "draws": 5,
+        "group_accuracy": [
+          83.21,
+          79.48,
+          82.86,
+          85.86
+        ],
+        "group_mean_accuracy": {
+          "mean": 82.85,
+          "std": 1.15
+        },
+        "per_draw_wga": [
+          75.32,
+          76.39,
+          82.4,
+          82.71,
+          78.11
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 83.85,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 82.7,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 78.79,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 80.2,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 83.02,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 79.93,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 86.69,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 75.94,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 78.99,
+          "std": 3.41
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 67.77,
+          "std": 2.21
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.92,
+          36.78,
+          44.81,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 68.88,
+          "std": 2.15
+        },
+        "per_draw_wga": [
+          34.33,
+          42.27,
+          37.55,
+          38.84,
+          30.9
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.92,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.9,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 37.13,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 36.3,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 44.52,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 39.25,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 97.87,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 90.68,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 36.78,
+          "std": 4.35
+        }
+      }
+    },
+    "bc20": {
+      "full_train": {
+        "accuracy": {
+          "mean": 79.15,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.29,
+          64.38,
+          48.12,
+          94.74
+        ],
+        "group_mean_accuracy": {
+          "mean": 76.38,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          48.12
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.29,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 64.38,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 48.12,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 94.74,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 48.12,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 70.23,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          95.93,
+          39.27,
+          62.41,
+          96.24
+        ],
+        "group_mean_accuracy": {
+          "mean": 73.46,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          39.27
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.2,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 96.66,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 46.15,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 36.61,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 62.41,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.24,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 39.27,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 77.65,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          74.52,
+          78.33,
+          82.71,
+          81.2
+        ],
+        "group_mean_accuracy": {
+          "mean": 79.19,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          74.52
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 78.63,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 73.14,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 88.57,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 75.35,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 83.7,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 80.49,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 83.67,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 74.29,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 74.52,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 70.94,
+          "std": 1.08
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.75,
+          41.76,
+          56.24,
+          97.29
+        ],
+        "group_mean_accuracy": {
+          "mean": 73.01,
+          "std": 1.03
+        },
+        "per_draw_wga": [
+          44.42,
+          42.27,
+          41.2,
+          42.92,
+          37.98
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.75,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 41.76,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 56.24,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 97.29,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 41.76,
+          "std": 2.41
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 79.28,
+          "std": 2.25
+        },
+        "draws": 5,
+        "group_accuracy": [
+          81.2,
+          75.84,
+          80.3,
+          83.61
+        ],
+        "group_mean_accuracy": {
+          "mean": 80.24,
+          "std": 1.69
+        },
+        "per_draw_wga": [
+          72.75,
+          72.53,
+          78.97,
+          81.12,
+          73.82
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 83.18,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 79.49,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 76.12,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 75.53,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 79.58,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 86.21,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 83.76,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 81.52,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 75.84,
+          "std": 3.94
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 64.75,
+          "std": 2.26
+        },
+        "draws": 5,
+        "group_accuracy": [
+          97.13,
+          29.83,
+          40.6,
+          97.59
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.29,
+          "std": 2.55
+        },
+        "per_draw_wga": [
+          25.54,
+          32.83,
+          32.19,
+          33.48,
+          25.11
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 97.02,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 97.23,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 30.44,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 29.07,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 40.43,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 36.75,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.03,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 94.21,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 29.83,
+          "std": 4.14
+        }
+      }
+    },
+    "centre10": {
+      "full_train": {
+        "accuracy": {
+          "mean": 79.65,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.5,
+          65.67,
+          50.38,
+          91.73
+        ],
+        "group_mean_accuracy": {
+          "mean": 76.57,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          50.38
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.5,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 65.67,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 50.38,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 91.73,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 50.38,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 69.72,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          96.57,
+          38.41,
+          59.4,
+          95.49
+        ],
+        "group_mean_accuracy": {
+          "mean": 72.47,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          38.41
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.65,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 96.96,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 48.46,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 34.52,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 59.4,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 95.49,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 38.41,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 78.98,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          73.66,
+          82.83,
+          82.71,
+          80.45
+        ],
+        "group_mean_accuracy": {
+          "mean": 79.91,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          73.66
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 78.63,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 72.0,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 89.52,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 80.89,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 83.7,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 80.49,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 81.63,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 77.14,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 73.66,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 71.53,
+          "std": 0.73
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.83,
+          42.92,
+          56.54,
+          97.89
+        ],
+        "group_mean_accuracy": {
+          "mean": 73.55,
+          "std": 0.3
+        },
+        "per_draw_wga": [
+          45.92,
+          44.42,
+          42.7,
+          43.13,
+          38.41
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.83,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 42.92,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 56.54,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 97.89,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 42.92,
+          "std": 2.81
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 79.55,
+          "std": 3.1
+        },
+        "draws": 5,
+        "group_accuracy": [
+          79.4,
+          78.67,
+          79.55,
+          83.16
+        ],
+        "group_mean_accuracy": {
+          "mean": 80.19,
+          "std": 2.11
+        },
+        "per_draw_wga": [
+          75.32,
+          73.88,
+          80.45,
+          78.2,
+          75.54
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 81.38,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 77.52,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 77.76,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 79.37,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 78.81,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 87.14,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 83.29,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 84.0,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 76.68,
+          "std": 2.62
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 65.1,
+          "std": 2.16
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.79,
+          31.8,
+          38.65,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.06,
+          "std": 2.32
+        },
+        "per_draw_wga": [
+          27.68,
+          35.41,
+          34.33,
+          32.19,
+          29.4
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.91,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.65,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 33.49,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 29.88,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 38.25,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 36.75,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 97.71,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 91.03,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 31.8,
+          "std": 3.25
+        }
+      }
+    },
+    "centre20": {
+      "full_train": {
+        "accuracy": {
+          "mean": 77.31,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.07,
+          60.73,
+          46.62,
+          93.23
+        ],
+        "group_mean_accuracy": {
+          "mean": 74.66,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          46.62
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.07,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 60.73,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 46.62,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 93.23,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 46.62,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 69.47,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          96.79,
+          37.12,
+          57.89,
+          98.5
+        ],
+        "group_mean_accuracy": {
+          "mean": 72.58,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          37.12
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.93,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 97.57,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 47.69,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 33.04,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 57.89,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.5,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 37.12,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 77.31,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          73.66,
+          79.83,
+          78.2,
+          80.45
+        ],
+        "group_mean_accuracy": {
+          "mean": 78.03,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          73.66
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 75.21,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 73.14,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 88.57,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 77.29,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 76.09,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 82.93,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 83.67,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 71.43,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 73.66,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 70.04,
+          "std": 0.57
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.4,
+          40.43,
+          54.14,
+          97.14
+        ],
+        "group_mean_accuracy": {
+          "mean": 72.03,
+          "std": 0.5
+        },
+        "per_draw_wga": [
+          42.7,
+          39.7,
+          42.06,
+          40.13,
+          37.55
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.4,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 40.43,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 54.14,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 97.14,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 40.43,
+          "std": 2.04
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 78.05,
+          "std": 2.91
+        },
+        "draws": 5,
+        "group_accuracy": [
+          78.63,
+          76.39,
+          78.95,
+          80.9
+        ],
+        "group_mean_accuracy": {
+          "mean": 78.72,
+          "std": 2.23
+        },
+        "per_draw_wga": [
+          72.96,
+          72.1,
+          78.33,
+          77.44,
+          70.68
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 80.12,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 77.32,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 76.11,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 76.59,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 78.19,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 87.14,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 81.2,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 77.33,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 74.3,
+          "std": 3.39
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 62.02,
+          "std": 1.73
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.83,
+          24.68,
+          34.89,
+          97.74
+        ],
+        "group_mean_accuracy": {
+          "mean": 63.54,
+          "std": 2.09
+        },
+        "per_draw_wga": [
+          20.82,
+          25.75,
+          27.9,
+          25.97,
+          22.96
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.75,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.91,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 25.84,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 23.33,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 34.51,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 34.85,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.18,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 93.75,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 24.68,
+          "std": 2.79
+        }
+      }
+    },
+    "mean": {
+      "full_train": {
+        "accuracy": {
+          "mean": 74.31,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.5,
+          56.01,
+          36.84,
+          90.98
+        ],
+        "group_mean_accuracy": {
+          "mean": 70.58,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          36.84
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.5,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 56.01,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 36.84,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 90.98,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 36.84,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 65.89,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          96.36,
+          30.69,
+          49.62,
+          98.5
+        ],
+        "group_mean_accuracy": {
+          "mean": 68.79,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          30.69
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.38,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 96.35,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 37.69,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 27.98,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 49.62,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.5,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 30.69,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 70.23,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          67.88,
+          73.39,
+          72.18,
+          65.41
+        ],
+        "group_mean_accuracy": {
+          "mean": 69.72,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          65.41
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 64.1,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 69.14,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 81.9,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 70.91,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 70.65,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 75.61,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 66.33,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 62.86,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 65.41,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 65.09,
+          "std": 0.68
+        },
+        "draws": 5,
+        "group_accuracy": [
+          95.76,
+          31.42,
+          44.51,
+          95.94
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.91,
+          "std": 0.38
+        },
+        "per_draw_wga": [
+          34.12,
+          30.04,
+          32.4,
+          31.97,
+          28.54
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.76,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 31.42,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 44.51,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 95.94,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 31.42,
+          "std": 2.17
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 71.51,
+          "std": 1.77
+        },
+        "draws": 5,
+        "group_accuracy": [
+          72.16,
+          70.21,
+          73.38,
+          71.88
+        ],
+        "group_mean_accuracy": {
+          "mean": 71.91,
+          "std": 1.21
+        },
+        "per_draw_wga": [
+          66.95,
+          66.17,
+          69.1,
+          66.92,
+          63.95
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 72.27,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 72.34,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 69.88,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 70.26,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 72.24,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 85.36,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 72.22,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 66.5,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 66.62,
+          "std": 1.85
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 56.25,
+          "std": 2.0
+        },
+        "draws": 5,
+        "group_accuracy": [
+          95.97,
+          13.82,
+          24.06,
+          97.59
+        ],
+        "group_mean_accuracy": {
+          "mean": 57.86,
+          "std": 2.24
+        },
+        "per_draw_wga": [
+          12.02,
+          15.45,
+          16.95,
+          16.09,
+          8.58
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.72,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.24,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 13.04,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 14.68,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 24.39,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 17.79,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.18,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 90.89,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 13.82,
+          "std": 3.48
+        }
+      }
+    },
+    "random10": {
+      "full_train": {
+        "accuracy": {
+          "mean": 73.03,
+          "std": 1.03
+        },
+        "draws": 3,
+        "group_accuracy": [
+          98.22,
+          53.08,
+          37.09,
+          90.48
+        ],
+        "group_mean_accuracy": {
+          "mean": 69.72,
+          "std": 0.83
+        },
+        "per_draw_wga": [
+          37.59,
+          35.34,
+          38.35
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.22,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 53.08,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 37.09,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 90.48,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 37.09,
+          "std": 1.57
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 64.14,
+          "std": 0.44
+        },
+        "draws": 3,
+        "group_accuracy": [
+          95.57,
+          27.75,
+          48.37,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 67.17,
+          "std": 0.37
+        },
+        "per_draw_wga": [
+          28.97,
+          25.75,
+          28.54
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.44,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 96.05,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 35.64,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 24.7,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 48.37,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.99,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 27.75,
+          "std": 1.75
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 69.09,
+          "std": 1.01
+        },
+        "draws": 3,
+        "group_accuracy": [
+          68.09,
+          71.17,
+          70.43,
+          63.91
+        ],
+        "group_mean_accuracy": {
+          "mean": 68.4,
+          "std": 0.23
+        },
+        "per_draw_wga": [
+          66.92,
+          60.9,
+          63.91
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 67.52,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 68.29,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 80.0,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 68.61,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 68.84,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 73.98,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 65.31,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 60.0,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 63.91,
+          "std": 3.01
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 63.9,
+          "std": 0.77
+        },
+        "draws": 15,
+        "group_accuracy": [
+          95.63,
+          28.74,
+          43.16,
+          96.39
+        ],
+        "group_mean_accuracy": {
+          "mean": 65.98,
+          "std": 0.71
+        },
+        "per_draw_wga": [
+          30.04,
+          28.54,
+          29.18,
+          28.54,
+          27.04,
+          30.9,
+          26.61,
+          30.04,
+          28.11,
+          24.89,
+          33.69,
+          27.68,
+          28.33,
+          29.83,
+          27.68
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.63,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 28.74,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 43.16,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.39,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 28.74,
+          "std": 2.05
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 70.25,
+          "std": 1.77
+        },
+        "draws": 15,
+        "group_accuracy": [
+          70.39,
+          69.2,
+          73.43,
+          70.23
+        ],
+        "group_mean_accuracy": {
+          "mean": 70.81,
+          "std": 1.43
+        },
+        "per_draw_wga": [
+          61.65,
+          63.91,
+          68.67,
+          72.18,
+          62.45,
+          63.52,
+          64.45,
+          69.53,
+          68.42,
+          62.02,
+          65.67,
+          65.31,
+          69.92,
+          66.17,
+          66.95
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 71.53,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 69.44,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 69.03,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 69.19,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 72.53,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 82.9,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 70.35,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 68.53,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 66.05,
+          "std": 3.17
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 55.59,
+          "std": 1.65
+        },
+        "draws": 15,
+        "group_accuracy": [
+          96.27,
+          12.83,
+          20.3,
+          97.84
+        ],
+        "group_mean_accuracy": {
+          "mean": 56.81,
+          "std": 1.64
+        },
+        "per_draw_wga": [
+          10.94,
+          14.59,
+          14.59,
+          16.09,
+          7.73,
+          11.37,
+          13.95,
+          14.59,
+          15.24,
+          7.08,
+          10.3,
+          15.79,
+          15.02,
+          16.31,
+          8.37
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.1,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.46,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 12.49,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 13.2,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 20.47,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 15.49,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.23,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 93.97,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 12.8,
+          "std": 3.2
+        }
+      }
+    },
+    "soft_bc": {
+      "full_train": {
+        "accuracy": {
+          "mean": 79.15,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.72,
+          65.24,
+          45.11,
+          93.23
+        ],
+        "group_mean_accuracy": {
+          "mean": 75.57,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          45.11
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.72,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 65.24,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 45.11,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 93.23,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 45.11,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 69.56,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          96.79,
+          37.12,
+          60.9,
+          96.24
+        ],
+        "group_mean_accuracy": {
+          "mean": 72.76,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          37.12
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 95.65,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 97.26,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 47.69,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 33.04,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 60.9,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.24,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 37.12,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 77.9,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          74.73,
+          79.18,
+          80.45,
+          81.95
+        ],
+        "group_mean_accuracy": {
+          "mean": 79.08,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          74.73
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 75.21,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 74.57,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 86.67,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 77.01,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 79.35,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 82.93,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 83.67,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 77.14,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 74.73,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 69.29,
+          "std": 1.0
+        },
+        "draws": 5,
+        "group_accuracy": [
+          96.57,
+          38.84,
+          52.48,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 71.22,
+          "std": 1.08
+        },
+        "per_draw_wga": [
+          40.56,
+          40.34,
+          39.48,
+          38.63,
+          35.19
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 96.57,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 38.84,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 52.48,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.99,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 38.84,
+          "std": 2.18
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 78.33,
+          "std": 1.69
+        },
+        "draws": 5,
+        "group_accuracy": [
+          79.49,
+          75.92,
+          80.15,
+          80.9
+        ],
+        "group_mean_accuracy": {
+          "mean": 79.12,
+          "std": 1.04
+        },
+        "per_draw_wga": [
+          71.24,
+          75.16,
+          77.68,
+          76.69,
+          73.18
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 80.78,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 78.42,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 76.01,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 75.79,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 79.6,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 84.57,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 81.06,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 79.7,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 74.79,
+          "std": 2.61
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 61.37,
+          "std": 2.72
+        },
+        "draws": 5,
+        "group_accuracy": [
+          97.0,
+          23.39,
+          33.23,
+          97.44
+        ],
+        "group_mean_accuracy": {
+          "mean": 62.77,
+          "std": 3.01
+        },
+        "per_draw_wga": [
+          20.39,
+          27.04,
+          25.32,
+          27.68,
+          16.52
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 97.09,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 96.91,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 22.99,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 23.79,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 33.03,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 28.6,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 98.03,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 92.21,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 23.39,
+          "std": 4.79
+        }
+      }
+    },
+    "whitened": {
+      "full_train": {
+        "accuracy": {
+          "mean": 74.4,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          98.93,
+          54.94,
+          39.85,
+          90.98
+        ],
+        "group_mean_accuracy": {
+          "mean": 71.17,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          39.85
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 98.93,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 54.94,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 39.85,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 90.98,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 39.85,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 63.72,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          93.79,
+          28.54,
+          48.12,
+          96.99
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.86,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          28.54
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.2,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 93.62,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 36.92,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 25.3,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 48.12,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 96.99,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 28.54,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 65.05,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          56.96,
+          71.03,
+          80.45,
+          57.14
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.4,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          56.96
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 61.54,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 55.43,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 79.05,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 68.7,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 79.35,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 82.93,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 61.22,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 45.71,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 56.96,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 64.75,
+          "std": 0.7
+        },
+        "draws": 5,
+        "group_accuracy": [
+          94.48,
+          31.37,
+          46.32,
+          95.79
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.99,
+          "std": 0.89
+        },
+        "per_draw_wga": [
+          33.91,
+          30.04,
+          31.97,
+          30.9,
+          30.04
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.48,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 31.37,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 46.32,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 95.79,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 31.37,
+          "std": 1.62
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 67.49,
+          "std": 2.04
+        },
+        "draws": 5,
+        "group_accuracy": [
+          61.24,
+          73.18,
+          74.29,
+          62.71
+        ],
+        "group_mean_accuracy": {
+          "mean": 67.85,
+          "std": 0.67
+        },
+        "per_draw_wga": [
+          60.15,
+          57.6,
+          61.67,
+          59.4,
+          56.96
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 62.86,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 59.86,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 71.87,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 74.42,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 73.76,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 81.43,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 62.6,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 63.59,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 59.16,
+          "std": 1.91
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 62.05,
+          "std": 2.11
+        },
+        "draws": 5,
+        "group_accuracy": [
+          87.54,
+          37.3,
+          36.09,
+          85.26
+        ],
+        "group_mean_accuracy": {
+          "mean": 61.55,
+          "std": 1.4
+        },
+        "per_draw_wga": [
+          33.08,
+          34.59,
+          31.97,
+          38.2,
+          33.69
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 88.0,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 87.14,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 38.61,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 36.0,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 37.05,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 26.96,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 85.44,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 83.3,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 34.31,
+          "std": 2.37
+        }
+      }
+    },
+    "whitened_std": {
+      "full_train": {
+        "accuracy": {
+          "mean": 73.31,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          97.22,
+          55.58,
+          39.85,
+          84.96
+        ],
+        "group_mean_accuracy": {
+          "mean": 69.4,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          39.85
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 97.22,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 55.58,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 39.85,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 84.96,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 39.85,
+          "std": 0.0
+        }
+      },
+      "legacy_cb": {
+        "accuracy": {
+          "mean": 62.55,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          89.94,
+          26.82,
+          60.9,
+          93.23
+        ],
+        "group_mean_accuracy": {
+          "mean": 67.72,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          26.82
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 94.2,
+              "n_mean": 138.0
+            },
+            "unseen": {
+              "accuracy": 88.15,
+              "n_mean": 329.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 38.46,
+              "n_mean": 130.0
+            },
+            "unseen": {
+              "accuracy": 22.32,
+              "n_mean": 336.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 60.9,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 93.23,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          47.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 26.82,
+          "std": 0.0
+        }
+      },
+      "legacy_ds": {
+        "accuracy": {
+          "mean": 66.31,
+          "std": 0.0
+        },
+        "draws": 1,
+        "group_accuracy": [
+          56.75,
+          76.18,
+          78.2,
+          53.38
+        ],
+        "group_mean_accuracy": {
+          "mean": 66.13,
+          "std": 0.0
+        },
+        "per_draw_wga": [
+          53.38
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 60.68,
+              "n_mean": 117.0
+            },
+            "unseen": {
+              "accuracy": 55.43,
+              "n_mean": 350.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 79.05,
+              "n_mean": 105.0
+            },
+            "unseen": {
+              "accuracy": 75.35,
+              "n_mean": 361.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 75.0,
+              "n_mean": 92.0
+            },
+            "unseen": {
+              "accuracy": 85.37,
+              "n_mean": 41.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 50.0,
+              "n_mean": 98.0
+            },
+            "unseen": {
+              "accuracy": 62.86,
+              "n_mean": 35.0
+            }
+          }
+        },
+        "species_covered": [
+          37.0,
+          34.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 53.38,
+          "std": 0.0
+        }
+      },
+      "random_cb": {
+        "accuracy": {
+          "mean": 65.0,
+          "std": 1.27
+        },
+        "draws": 5,
+        "group_accuracy": [
+          91.69,
+          34.94,
+          50.98,
+          90.68
+        ],
+        "group_mean_accuracy": {
+          "mean": 67.07,
+          "std": 1.4
+        },
+        "per_draw_wga": [
+          34.98,
+          34.33,
+          37.12,
+          33.91,
+          34.33
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 91.69,
+              "n_mean": 467.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 34.94,
+              "n_mean": 466.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 50.98,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 90.68,
+              "n_mean": 133.0
+            },
+            "unseen": {
+              "accuracy": null,
+              "n_mean": 0.0
+            }
+          }
+        },
+        "species_covered": [
+          154.0,
+          46.0
+        ],
+        "worst_group_accuracy": {
+          "mean": 34.94,
+          "std": 1.28
+        }
+      },
+      "random_ds": {
+        "accuracy": {
+          "mean": 65.27,
+          "std": 2.58
+        },
+        "draws": 5,
+        "group_accuracy": [
+          57.3,
+          73.69,
+          76.69,
+          52.33
+        ],
+        "group_mean_accuracy": {
+          "mean": 65.0,
+          "std": 1.58
+        },
+        "per_draw_wga": [
+          53.38,
+          54.14,
+          54.14,
+          51.88,
+          48.12
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 58.91,
+              "n_mean": 240.0
+            },
+            "unseen": {
+              "accuracy": 55.65,
+              "n_mean": 227.0
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 74.55,
+              "n_mean": 238.4
+            },
+            "unseen": {
+              "accuracy": 72.91,
+              "n_mean": 227.6
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 76.49,
+              "n_mean": 122.4
+            },
+            "unseen": {
+              "accuracy": 81.07,
+              "n_mean": 10.6
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 52.02,
+              "n_mean": 124.6
+            },
+            "unseen": {
+              "accuracy": 58.82,
+              "n_mean": 8.4
+            }
+          }
+        },
+        "species_covered": [
+          80.8,
+          43.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 52.33,
+          "std": 2.53
+        }
+      },
+      "random_small_biased": {
+        "accuracy": {
+          "mean": 60.73,
+          "std": 1.7
+        },
+        "draws": 5,
+        "group_accuracy": [
+          72.89,
+          54.25,
+          40.15,
+          61.35
+        ],
+        "group_mean_accuracy": {
+          "mean": 57.16,
+          "std": 1.34
+        },
+        "per_draw_wga": [
+          29.32,
+          38.35,
+          39.85,
+          45.11,
+          48.12
+        ],
+        "species": {
+          "0": {
+            "seen": {
+              "accuracy": 73.44,
+              "n_mean": 229.2
+            },
+            "unseen": {
+              "accuracy": 72.47,
+              "n_mean": 237.8
+            }
+          },
+          "1": {
+            "seen": {
+              "accuracy": 55.37,
+              "n_mean": 241.8
+            },
+            "unseen": {
+              "accuracy": 53.1,
+              "n_mean": 224.2
+            }
+          },
+          "2": {
+            "seen": {
+              "accuracy": 41.07,
+              "n_mean": 122.2
+            },
+            "unseen": {
+              "accuracy": 22.44,
+              "n_mean": 10.8
+            }
+          },
+          "3": {
+            "seen": {
+              "accuracy": 62.1,
+              "n_mean": 121.2
+            },
+            "unseen": {
+              "accuracy": 55.48,
+              "n_mean": 11.8
+            }
+          }
+        },
+        "species_covered": [
+          80.0,
+          42.4
+        ],
+        "worst_group_accuracy": {
+          "mean": 40.15,
+          "std": 7.22
+        }
+      }
+    }
+  },
+  "schema": "ijepa-reprobe-v1",
+  "seconds": 104.3,
+  "train_seed": 0
+}
