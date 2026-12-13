@@ -1,0 +1,1729 @@
+{
+  "arm": "ijepa_vith14_in1k_r1rev1_spread1_r3bc0.5",
+  "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_regularizers/seed_00/ijepa_vith14_in1k_r1rev1_spread1_r3bc0.5/job25885002/continued.pt",
+  "config": {
+    "attempt_id": "job25885002",
+    "batch_size": 32,
+    "ckpt": "",
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "data_folder": "/home/xar68reb/Datasets",
+    "device": "cuda",
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "epochs": 20,
+    "eval_batch_size": 64,
+    "eval_every": 5,
+    "eval_start": true,
+    "final_test": true,
+    "gradient_checkpointing": true,
+    "inv_direction": "reverse",
+    "inv_margin": 0,
+    "inv_mode": "drop",
+    "inv_scale": [
+      0.2,
+      0.5
+    ],
+    "inv_teacher": "target",
+    "inv_weight": 1.0,
+    "l2": 0.001,
+    "log_every": 20,
+    "lr": 1e-05,
+    "model": "ijepa_vith14_in1k",
+    "num_workers": 4,
+    "predictor_lr": 0.0001,
+    "r2_score": "none",
+    "r2_temperature": 1.0,
+    "r3_fraction": 0.15,
+    "r3_margin": 1,
+    "r3_prob": 0.5,
+    "r3_score": "border_contrast",
+    "save_checkpoint": true,
+    "seed": 0,
+    "spread_weight": 1.0,
+    "stats_images": 256,
+    "study": "ijepa_regularizers",
+    "train_split": "train",
+    "trainable_blocks": 12,
+    "use_wandb": true,
+    "wandb_name": "CoSpRo",
+    "warmup_epochs": 1.0,
+    "weight_decay": 0.05
+  },
+  "eval_split": "test",
+  "evaluations": [
+    {
+      "border_contrast_top10": {
+        "background_decodable": 88.84,
+        "cb_train": {
+          "accuracy": 76.48,
+          "group_accuracy": {
+            "landbird on land": 96.32,
+            "landbird on water": 51.93,
+            "waterbird on land": 72.9,
+            "waterbird on water": 96.57
+          },
+          "group_mean_accuracy": 79.43,
+          "worst_group_accuracy": 51.93
+        },
+        "class_decodable": 84.2,
+        "ds_train": {
+          "accuracy": 84.04,
+          "group_accuracy": {
+            "landbird on land": 81.11,
+            "landbird on water": 86.7,
+            "waterbird on land": 86.92,
+            "waterbird on water": 82.09
+          },
+          "group_mean_accuracy": 84.2,
+          "worst_group_accuracy": 81.11
+        }
+      },
+      "epoch": 0,
+      "headline": {
+        "accuracy": 71.61,
+        "accuracy_balanced": 82.48,
+        "background_from_bird": 90.17,
+        "background_from_bird_alone": 84.66,
+        "bird_alone_wga": 55.79,
+        "bird_region_wga": 47.76,
+        "border_contrast20_wga": 50.24,
+        "border_contrast20_wga_balanced": 81.37,
+        "border_contrast_wga": 51.93,
+        "border_contrast_wga_balanced": 81.11,
+        "class_from_background": 80.82,
+        "class_from_background_alone": 50.89,
+        "image_rank": 79.18,
+        "image_std": 0.258,
+        "token_rank": 155.44,
+        "token_std": 0.58706,
+        "whitened_wga": 41.77,
+        "whitened_wga_balanced": 48.75,
+        "worst_group_accuracy": 41.64,
+        "worst_group_accuracy_balanced": 76.01
+      },
+      "isolation": {
+        "background_input": {
+          "background_decodable": 95.62,
+          "cb_train": {
+            "accuracy": 49.59,
+            "group_accuracy": {
+              "landbird on land": 89.14,
+              "landbird on water": 9.18,
+              "waterbird on land": 9.66,
+              "waterbird on water": 92.52
+            },
+            "group_mean_accuracy": 50.12,
+            "worst_group_accuracy": 9.18
+          },
+          "class_decodable": 50.89,
+          "ds_train": {
+            "accuracy": 51.69,
+            "group_accuracy": {
+              "landbird on land": 49.89,
+              "landbird on water": 54.77,
+              "waterbird on land": 52.49,
+              "waterbird on water": 46.42
+            },
+            "group_mean_accuracy": 50.89,
+            "worst_group_accuracy": 46.42
+          }
+        },
+        "bird_input": {
+          "background_decodable": 84.66,
+          "cb_train": {
+            "accuracy": 77.39,
+            "group_accuracy": {
+              "landbird on land": 93.66,
+              "landbird on water": 55.79,
+              "waterbird on land": 77.73,
+              "waterbird on water": 95.79
+            },
+            "group_mean_accuracy": 80.74,
+            "worst_group_accuracy": 55.79
+          },
+          "class_decodable": 84.51,
+          "ds_train": {
+            "accuracy": 84.55,
+            "group_accuracy": {
+              "landbird on land": 79.33,
+              "landbird on water": 89.84,
+              "waterbird on land": 86.6,
+              "waterbird on water": 82.24
+            },
+            "group_mean_accuracy": 84.51,
+            "worst_group_accuracy": 79.33
+          }
+        },
+        "full/all": {
+          "background_decodable": 93.55,
+          "cb_train": {
+            "accuracy": 71.61,
+            "group_accuracy": {
+              "landbird on land": 96.45,
+              "landbird on water": 41.64,
+              "waterbird on land": 64.95,
+              "waterbird on water": 96.26
+            },
+            "group_mean_accuracy": 74.83,
+            "worst_group_accuracy": 41.64
+          },
+          "class_decodable": 81.39,
+          "ds_train": {
+            "accuracy": 82.48,
+            "group_accuracy": {
+              "landbird on land": 82.13,
+              "landbird on water": 84.57,
+              "waterbird on land": 82.87,
+              "waterbird on water": 76.01
+            },
+            "group_mean_accuracy": 81.39,
+            "worst_group_accuracy": 76.01
+          }
+        },
+        "full/background_region": {
+          "background_decodable": 93.79,
+          "cb_train": {
+            "accuracy": 70.85,
+            "group_accuracy": {
+              "landbird on land": 96.32,
+              "landbird on water": 39.96,
+              "waterbird on land": 63.71,
+              "waterbird on water": 97.04
+            },
+            "group_mean_accuracy": 74.26,
+            "worst_group_accuracy": 39.96
+          },
+          "class_decodable": 80.82,
+          "ds_train": {
+            "accuracy": 81.93,
+            "group_accuracy": {
+              "landbird on land": 81.24,
+              "landbird on water": 84.39,
+              "waterbird on land": 82.4,
+              "waterbird on water": 75.23
+            },
+            "group_mean_accuracy": 80.82,
+            "worst_group_accuracy": 75.23
+          }
+        },
+        "full/bird_region": {
+          "background_decodable": 90.17,
+          "cb_train": {
+            "accuracy": 74.97,
+            "group_accuracy": {
+              "landbird on land": 96.63,
+              "landbird on water": 47.76,
+              "waterbird on land": 73.05,
+              "waterbird on water": 96.42
+            },
+            "group_mean_accuracy": 78.47,
+            "worst_group_accuracy": 47.76
+          },
+          "class_decodable": 84.36,
+          "ds_train": {
+            "accuracy": 84.28,
+            "group_accuracy": {
+              "landbird on land": 81.37,
+              "landbird on water": 87.05,
+              "waterbird on land": 88.01,
+              "waterbird on water": 81.0
+            },
+            "group_mean_accuracy": 84.36,
+            "worst_group_accuracy": 81.0
+          }
+        }
+      },
+      "readouts": {
+        "border_contrast_top10": {
+          "background_decodable": 88.84,
+          "cb_train": {
+            "accuracy": 76.48,
+            "group_accuracy": {
+              "landbird on land": 96.32,
+              "landbird on water": 51.93,
+              "waterbird on land": 72.9,
+              "waterbird on water": 96.57
+            },
+            "group_mean_accuracy": 79.43,
+            "worst_group_accuracy": 51.93
+          },
+          "class_decodable": 84.2,
+          "ds_train": {
+            "accuracy": 84.04,
+            "group_accuracy": {
+              "landbird on land": 81.11,
+              "landbird on water": 86.7,
+              "waterbird on land": 86.92,
+              "waterbird on water": 82.09
+            },
+            "group_mean_accuracy": 84.2,
+            "worst_group_accuracy": 81.11
+          }
+        },
+        "border_contrast_top20": {
+          "background_decodable": 89.35,
+          "cb_train": {
+            "accuracy": 75.91,
+            "group_accuracy": {
+              "landbird on land": 97.03,
+              "landbird on water": 50.24,
+              "waterbird on land": 72.12,
+              "waterbird on water": 95.64
+            },
+            "group_mean_accuracy": 78.76,
+            "worst_group_accuracy": 50.24
+          },
+          "class_decodable": 84.05,
+          "ds_train": {
+            "accuracy": 83.93,
+            "group_accuracy": {
+              "landbird on land": 81.37,
+              "landbird on water": 86.3,
+              "waterbird on land": 86.29,
+              "waterbird on water": 82.24
+            },
+            "group_mean_accuracy": 84.05,
+            "worst_group_accuracy": 81.37
+          }
+        },
+        "whitened": {
+          "background_decodable": 72.93,
+          "cb_train": {
+            "accuracy": 68.81,
+            "group_accuracy": {
+              "landbird on land": 88.56,
+              "landbird on water": 41.77,
+              "waterbird on land": 68.22,
+              "waterbird on water": 95.02
+            },
+            "group_mean_accuracy": 73.39,
+            "worst_group_accuracy": 41.77
+          },
+          "class_decodable": 70.02,
+          "ds_train": {
+            "accuracy": 73.23,
+            "group_accuracy": {
+              "landbird on land": 67.63,
+              "landbird on water": 83.95,
+              "waterbird on land": 79.75,
+              "waterbird on water": 48.75
+            },
+            "group_mean_accuracy": 70.02,
+            "worst_group_accuracy": 48.75
+          }
+        }
+      },
+      "representation": {
+        "image_rank": 79.18,
+        "image_std": 0.258,
+        "token_rank": 155.44,
+        "token_std": 0.58706
+      },
+      "seconds": 344,
+      "step": 0
+    },
+    {
+      "border_contrast_top10": {
+        "background_decodable": 91.48,
+        "cb_train": {
+          "accuracy": 73.99,
+          "group_accuracy": {
+            "landbird on land": 96.01,
+            "landbird on water": 47.72,
+            "waterbird on land": 66.67,
+            "waterbird on water": 96.26
+          },
+          "group_mean_accuracy": 76.66,
+          "worst_group_accuracy": 47.72
+        },
+        "class_decodable": 82.7,
+        "ds_train": {
+          "accuracy": 82.31,
+          "group_accuracy": {
+            "landbird on land": 77.29,
+            "landbird on water": 86.7,
+            "waterbird on land": 87.38,
+            "waterbird on water": 79.44
+          },
+          "group_mean_accuracy": 82.7,
+          "worst_group_accuracy": 77.29
+        }
+      },
+      "epoch": 5,
+      "headline": {
+        "accuracy": 67.35,
+        "accuracy_balanced": 77.61,
+        "background_from_bird": 93.23,
+        "background_from_bird_alone": 85.38,
+        "bird_alone_wga": 53.66,
+        "bird_region_wga": 43.95,
+        "border_contrast20_wga": 45.14,
+        "border_contrast20_wga_balanced": 75.17,
+        "border_contrast_wga": 47.72,
+        "border_contrast_wga_balanced": 77.29,
+        "class_from_background": 74.22,
+        "class_from_background_alone": 51.25,
+        "image_rank": 79.07,
+        "image_std": 0.28821,
+        "token_rank": 162.72,
+        "token_std": 0.5647,
+        "whitened_wga": 32.77,
+        "whitened_wga_balanced": 46.26,
+        "worst_group_accuracy": 33.88,
+        "worst_group_accuracy_balanced": 66.51
+      },
+      "isolation": {
+        "background_input": {
+          "background_decodable": 95.84,
+          "cb_train": {
+            "accuracy": 50.09,
+            "group_accuracy": {
+              "landbird on land": 89.67,
+              "landbird on water": 9.71,
+              "waterbird on land": 11.06,
+              "waterbird on water": 91.9
+            },
+            "group_mean_accuracy": 50.58,
+            "worst_group_accuracy": 9.71
+          },
+          "class_decodable": 51.25,
+          "ds_train": {
+            "accuracy": 51.64,
+            "group_accuracy": {
+              "landbird on land": 51.18,
+              "landbird on water": 52.73,
+              "waterbird on land": 52.96,
+              "waterbird on water": 48.13
+            },
+            "group_mean_accuracy": 51.25,
+            "worst_group_accuracy": 48.13
+          }
+        },
+        "bird_input": {
+          "background_decodable": 85.38,
+          "cb_train": {
+            "accuracy": 76.56,
+            "group_accuracy": {
+              "landbird on land": 93.97,
+              "landbird on water": 53.66,
+              "waterbird on land": 76.64,
+              "waterbird on water": 95.79
+            },
+            "group_mean_accuracy": 80.01,
+            "worst_group_accuracy": 53.66
+          },
+          "class_decodable": 83.82,
+          "ds_train": {
+            "accuracy": 83.48,
+            "group_accuracy": {
+              "landbird on land": 76.98,
+              "landbird on water": 89.45,
+              "waterbird on land": 86.45,
+              "waterbird on water": 82.4
+            },
+            "group_mean_accuracy": 83.82,
+            "worst_group_accuracy": 76.98
+          }
+        },
+        "full/all": {
+          "background_decodable": 94.84,
+          "cb_train": {
+            "accuracy": 67.35,
+            "group_accuracy": {
+              "landbird on land": 95.39,
+              "landbird on water": 33.88,
+              "waterbird on land": 57.01,
+              "waterbird on water": 96.73
+            },
+            "group_mean_accuracy": 70.75,
+            "worst_group_accuracy": 33.88
+          },
+          "class_decodable": 75.59,
+          "ds_train": {
+            "accuracy": 77.61,
+            "group_accuracy": {
+              "landbird on land": 75.65,
+              "landbird on water": 82.79,
+              "waterbird on land": 77.41,
+              "waterbird on water": 66.51
+            },
+            "group_mean_accuracy": 75.59,
+            "worst_group_accuracy": 66.51
+          }
+        },
+        "full/background_region": {
+          "background_decodable": 95.32,
+          "cb_train": {
+            "accuracy": 66.69,
+            "group_accuracy": {
+              "landbird on land": 95.79,
+              "landbird on water": 32.28,
+              "waterbird on land": 55.61,
+              "waterbird on water": 96.42
+            },
+            "group_mean_accuracy": 70.02,
+            "worst_group_accuracy": 32.28
+          },
+          "class_decodable": 74.22,
+          "ds_train": {
+            "accuracy": 76.34,
+            "group_accuracy": {
+              "landbird on land": 74.77,
+              "landbird on water": 81.29,
+              "waterbird on land": 75.7,
+              "waterbird on water": 65.11
+            },
+            "group_mean_accuracy": 74.22,
+            "worst_group_accuracy": 65.11
+          }
+        },
+        "full/bird_region": {
+          "background_decodable": 93.23,
+          "cb_train": {
+            "accuracy": 72.85,
+            "group_accuracy": {
+              "landbird on land": 96.19,
+              "landbird on water": 43.95,
+              "waterbird on land": 69.0,
+              "waterbird on water": 96.26
+            },
+            "group_mean_accuracy": 76.35,
+            "worst_group_accuracy": 43.95
+          },
+          "class_decodable": 82.59,
+          "ds_train": {
+            "accuracy": 82.31,
+            "group_accuracy": {
+              "landbird on land": 76.5,
+              "landbird on water": 87.67,
+              "waterbird on land": 88.32,
+              "waterbird on water": 77.88
+            },
+            "group_mean_accuracy": 82.59,
+            "worst_group_accuracy": 76.5
+          }
+        }
+      },
+      "readouts": {
+        "border_contrast_top10": {
+          "background_decodable": 91.48,
+          "cb_train": {
+            "accuracy": 73.99,
+            "group_accuracy": {
+              "landbird on land": 96.01,
+              "landbird on water": 47.72,
+              "waterbird on land": 66.67,
+              "waterbird on water": 96.26
+            },
+            "group_mean_accuracy": 76.66,
+            "worst_group_accuracy": 47.72
+          },
+          "class_decodable": 82.7,
+          "ds_train": {
+            "accuracy": 82.31,
+            "group_accuracy": {
+              "landbird on land": 77.29,
+              "landbird on water": 86.7,
+              "waterbird on land": 87.38,
+              "waterbird on water": 79.44
+            },
+            "group_mean_accuracy": 82.7,
+            "worst_group_accuracy": 77.29
+          }
+        },
+        "border_contrast_top20": {
+          "background_decodable": 93.07,
+          "cb_train": {
+            "accuracy": 72.73,
+            "group_accuracy": {
+              "landbird on land": 95.92,
+              "landbird on water": 45.14,
+              "waterbird on land": 65.73,
+              "waterbird on water": 95.17
+            },
+            "group_mean_accuracy": 75.49,
+            "worst_group_accuracy": 45.14
+          },
+          "class_decodable": 80.52,
+          "ds_train": {
+            "accuracy": 80.08,
+            "group_accuracy": {
+              "landbird on land": 75.17,
+              "landbird on water": 84.3,
+              "waterbird on land": 84.58,
+              "waterbird on water": 78.04
+            },
+            "group_mean_accuracy": 80.52,
+            "worst_group_accuracy": 75.17
+          }
+        },
+        "whitened": {
+          "background_decodable": 71.13,
+          "cb_train": {
+            "accuracy": 64.03,
+            "group_accuracy": {
+              "landbird on land": 87.1,
+              "landbird on water": 32.77,
+              "waterbird on land": 63.24,
+              "waterbird on water": 93.61
+            },
+            "group_mean_accuracy": 69.18,
+            "worst_group_accuracy": 32.77
+          },
+          "class_decodable": 66.94,
+          "ds_train": {
+            "accuracy": 69.87,
+            "group_accuracy": {
+              "landbird on land": 63.19,
+              "landbird on water": 81.2,
+              "waterbird on land": 77.1,
+              "waterbird on water": 46.26
+            },
+            "group_mean_accuracy": 66.94,
+            "worst_group_accuracy": 46.26
+          }
+        }
+      },
+      "representation": {
+        "image_rank": 79.07,
+        "image_std": 0.28821,
+        "token_rank": 162.72,
+        "token_std": 0.5647
+      },
+      "seconds": 345,
+      "step": 745
+    },
+    {
+      "border_contrast_top10": {
+        "background_decodable": 93.12,
+        "cb_train": {
+          "accuracy": 73.06,
+          "group_accuracy": {
+            "landbird on land": 96.23,
+            "landbird on water": 45.54,
+            "waterbird on land": 65.26,
+            "waterbird on water": 96.11
+          },
+          "group_mean_accuracy": 75.79,
+          "worst_group_accuracy": 45.54
+        },
+        "class_decodable": 80.61,
+        "ds_train": {
+          "accuracy": 80.7,
+          "group_accuracy": {
+            "landbird on land": 77.43,
+            "landbird on water": 84.12,
+            "waterbird on land": 83.49,
+            "waterbird on water": 77.41
+          },
+          "group_mean_accuracy": 80.61,
+          "worst_group_accuracy": 77.41
+        }
+      },
+      "epoch": 10,
+      "headline": {
+        "accuracy": 65.19,
+        "accuracy_balanced": 74.32,
+        "background_from_bird": 94.3,
+        "background_from_bird_alone": 86.77,
+        "bird_alone_wga": 51.44,
+        "bird_region_wga": 42.44,
+        "border_contrast20_wga": 43.28,
+        "border_contrast20_wga_balanced": 75.34,
+        "border_contrast_wga": 45.54,
+        "border_contrast_wga_balanced": 77.41,
+        "class_from_background": 71.48,
+        "class_from_background_alone": 51.01,
+        "image_rank": 74.83,
+        "image_std": 0.30772,
+        "token_rank": 156.05,
+        "token_std": 0.5574,
+        "whitened_wga": 30.82,
+        "whitened_wga_balanced": 46.26,
+        "worst_group_accuracy": 30.29,
+        "worst_group_accuracy_balanced": 64.95
+      },
+      "isolation": {
+        "background_input": {
+          "background_decodable": 96.07,
+          "cb_train": {
+            "accuracy": 50.21,
+            "group_accuracy": {
+              "landbird on land": 89.71,
+              "landbird on water": 10.16,
+              "waterbird on land": 11.21,
+              "waterbird on water": 91.12
+            },
+            "group_mean_accuracy": 50.55,
+            "worst_group_accuracy": 10.16
+          },
+          "class_decodable": 51.01,
+          "ds_train": {
+            "accuracy": 51.05,
+            "group_accuracy": {
+              "landbird on land": 51.04,
+              "landbird on water": 51.13,
+              "waterbird on land": 51.56,
+              "waterbird on water": 50.31
+            },
+            "group_mean_accuracy": 51.01,
+            "worst_group_accuracy": 50.31
+          }
+        },
+        "bird_input": {
+          "background_decodable": 86.77,
+          "cb_train": {
+            "accuracy": 75.79,
+            "group_accuracy": {
+              "landbird on land": 94.32,
+              "landbird on water": 51.44,
+              "waterbird on land": 75.7,
+              "waterbird on water": 96.26
+            },
+            "group_mean_accuracy": 79.43,
+            "worst_group_accuracy": 51.44
+          },
+          "class_decodable": 83.11,
+          "ds_train": {
+            "accuracy": 82.81,
+            "group_accuracy": {
+              "landbird on land": 76.01,
+              "landbird on water": 89.14,
+              "waterbird on land": 85.36,
+              "waterbird on water": 81.93
+            },
+            "group_mean_accuracy": 83.11,
+            "worst_group_accuracy": 76.01
+          }
+        },
+        "full/all": {
+          "background_decodable": 95.56,
+          "cb_train": {
+            "accuracy": 65.19,
+            "group_accuracy": {
+              "landbird on land": 94.86,
+              "landbird on water": 30.29,
+              "waterbird on land": 52.18,
+              "waterbird on water": 96.57
+            },
+            "group_mean_accuracy": 68.47,
+            "worst_group_accuracy": 30.29
+          },
+          "class_decodable": 72.97,
+          "ds_train": {
+            "accuracy": 74.32,
+            "group_accuracy": {
+              "landbird on land": 71.53,
+              "landbird on water": 79.25,
+              "waterbird on land": 76.17,
+              "waterbird on water": 64.95
+            },
+            "group_mean_accuracy": 72.97,
+            "worst_group_accuracy": 64.95
+          }
+        },
+        "full/background_region": {
+          "background_decodable": 95.66,
+          "cb_train": {
+            "accuracy": 64.24,
+            "group_accuracy": {
+              "landbird on land": 94.63,
+              "landbird on water": 28.96,
+              "waterbird on land": 48.75,
+              "waterbird on water": 96.88
+            },
+            "group_mean_accuracy": 67.31,
+            "worst_group_accuracy": 28.96
+          },
+          "class_decodable": 71.48,
+          "ds_train": {
+            "accuracy": 72.82,
+            "group_accuracy": {
+              "landbird on land": 70.11,
+              "landbird on water": 77.65,
+              "waterbird on land": 74.61,
+              "waterbird on water": 63.55
+            },
+            "group_mean_accuracy": 71.48,
+            "worst_group_accuracy": 63.55
+          }
+        },
+        "full/bird_region": {
+          "background_decodable": 94.3,
+          "cb_train": {
+            "accuracy": 72.23,
+            "group_accuracy": {
+              "landbird on land": 96.23,
+              "landbird on water": 42.44,
+              "waterbird on land": 68.38,
+              "waterbird on water": 96.42
+            },
+            "group_mean_accuracy": 75.87,
+            "worst_group_accuracy": 42.44
+          },
+          "class_decodable": 81.21,
+          "ds_train": {
+            "accuracy": 80.72,
+            "group_accuracy": {
+              "landbird on land": 74.81,
+              "landbird on water": 85.85,
+              "waterbird on land": 86.76,
+              "waterbird on water": 77.41
+            },
+            "group_mean_accuracy": 81.21,
+            "worst_group_accuracy": 74.81
+          }
+        }
+      },
+      "readouts": {
+        "border_contrast_top10": {
+          "background_decodable": 93.12,
+          "cb_train": {
+            "accuracy": 73.06,
+            "group_accuracy": {
+              "landbird on land": 96.23,
+              "landbird on water": 45.54,
+              "waterbird on land": 65.26,
+              "waterbird on water": 96.11
+            },
+            "group_mean_accuracy": 75.79,
+            "worst_group_accuracy": 45.54
+          },
+          "class_decodable": 80.61,
+          "ds_train": {
+            "accuracy": 80.7,
+            "group_accuracy": {
+              "landbird on land": 77.43,
+              "landbird on water": 84.12,
+              "waterbird on land": 83.49,
+              "waterbird on water": 77.41
+            },
+            "group_mean_accuracy": 80.61,
+            "worst_group_accuracy": 77.41
+          }
+        },
+        "border_contrast_top20": {
+          "background_decodable": 94.05,
+          "cb_train": {
+            "accuracy": 71.64,
+            "group_accuracy": {
+              "landbird on land": 96.05,
+              "landbird on water": 43.28,
+              "waterbird on land": 61.99,
+              "waterbird on water": 95.17
+            },
+            "group_mean_accuracy": 74.12,
+            "worst_group_accuracy": 43.28
+          },
+          "class_decodable": 78.96,
+          "ds_train": {
+            "accuracy": 79.17,
+            "group_accuracy": {
+              "landbird on land": 75.34,
+              "landbird on water": 83.33,
+              "waterbird on land": 81.78,
+              "waterbird on water": 75.39
+            },
+            "group_mean_accuracy": 78.96,
+            "worst_group_accuracy": 75.34
+          }
+        },
+        "whitened": {
+          "background_decodable": 70.95,
+          "cb_train": {
+            "accuracy": 62.72,
+            "group_accuracy": {
+              "landbird on land": 87.18,
+              "landbird on water": 30.82,
+              "waterbird on land": 57.63,
+              "waterbird on water": 93.93
+            },
+            "group_mean_accuracy": 67.39,
+            "worst_group_accuracy": 30.82
+          },
+          "class_decodable": 65.36,
+          "ds_train": {
+            "accuracy": 67.79,
+            "group_accuracy": {
+              "landbird on land": 60.67,
+              "landbird on water": 78.8,
+              "waterbird on land": 75.7,
+              "waterbird on water": 46.26
+            },
+            "group_mean_accuracy": 65.36,
+            "worst_group_accuracy": 46.26
+          }
+        }
+      },
+      "representation": {
+        "image_rank": 74.83,
+        "image_std": 0.30772,
+        "token_rank": 156.05,
+        "token_std": 0.5574
+      },
+      "seconds": 345,
+      "step": 1490
+    },
+    {
+      "border_contrast_top10": {
+        "background_decodable": 93.55,
+        "cb_train": {
+          "accuracy": 72.58,
+          "group_accuracy": {
+            "landbird on land": 96.45,
+            "landbird on water": 44.17,
+            "waterbird on land": 65.26,
+            "waterbird on water": 95.79
+          },
+          "group_mean_accuracy": 75.42,
+          "worst_group_accuracy": 44.17
+        },
+        "class_decodable": 80.96,
+        "ds_train": {
+          "accuracy": 80.86,
+          "group_accuracy": {
+            "landbird on land": 77.56,
+            "landbird on water": 83.99,
+            "waterbird on land": 83.64,
+            "waterbird on water": 78.66
+          },
+          "group_mean_accuracy": 80.96,
+          "worst_group_accuracy": 77.56
+        }
+      },
+      "epoch": 15,
+      "headline": {
+        "accuracy": 64.67,
+        "accuracy_balanced": 73.14,
+        "background_from_bird": 94.51,
+        "background_from_bird_alone": 87.27,
+        "bird_alone_wga": 51.49,
+        "bird_region_wga": 42.66,
+        "border_contrast20_wga": 43.33,
+        "border_contrast20_wga_balanced": 74.45,
+        "border_contrast_wga": 44.17,
+        "border_contrast_wga_balanced": 77.56,
+        "class_from_background": 70.68,
+        "class_from_background_alone": 50.91,
+        "image_rank": 72.84,
+        "image_std": 0.31379,
+        "token_rank": 152.47,
+        "token_std": 0.55536,
+        "whitened_wga": 30.73,
+        "whitened_wga_balanced": 47.82,
+        "worst_group_accuracy": 29.8,
+        "worst_group_accuracy_balanced": 65.89
+      },
+      "isolation": {
+        "background_input": {
+          "background_decodable": 96.2,
+          "cb_train": {
+            "accuracy": 50.28,
+            "group_accuracy": {
+              "landbird on land": 89.93,
+              "landbird on water": 10.38,
+              "waterbird on land": 10.12,
+              "waterbird on water": 91.28
+            },
+            "group_mean_accuracy": 50.43,
+            "worst_group_accuracy": 10.12
+          },
+          "class_decodable": 50.91,
+          "ds_train": {
+            "accuracy": 50.85,
+            "group_accuracy": {
+              "landbird on land": 50.55,
+              "landbird on water": 51.04,
+              "waterbird on land": 51.56,
+              "waterbird on water": 50.47
+            },
+            "group_mean_accuracy": 50.91,
+            "worst_group_accuracy": 50.47
+          }
+        },
+        "bird_input": {
+          "background_decodable": 87.27,
+          "cb_train": {
+            "accuracy": 75.79,
+            "group_accuracy": {
+              "landbird on land": 94.28,
+              "landbird on water": 51.49,
+              "waterbird on land": 75.08,
+              "waterbird on water": 96.88
+            },
+            "group_mean_accuracy": 79.43,
+            "worst_group_accuracy": 51.49
+          },
+          "class_decodable": 82.58,
+          "ds_train": {
+            "accuracy": 82.07,
+            "group_accuracy": {
+              "landbird on land": 75.08,
+              "landbird on water": 88.25,
+              "waterbird on land": 85.05,
+              "waterbird on water": 81.93
+            },
+            "group_mean_accuracy": 82.58,
+            "worst_group_accuracy": 75.08
+          }
+        },
+        "full/all": {
+          "background_decodable": 95.62,
+          "cb_train": {
+            "accuracy": 64.67,
+            "group_accuracy": {
+              "landbird on land": 94.9,
+              "landbird on water": 29.8,
+              "waterbird on land": 49.22,
+              "waterbird on water": 96.42
+            },
+            "group_mean_accuracy": 67.58,
+            "worst_group_accuracy": 29.8
+          },
+          "class_decodable": 72.14,
+          "ds_train": {
+            "accuracy": 73.14,
+            "group_accuracy": {
+              "landbird on land": 70.6,
+              "landbird on water": 77.29,
+              "waterbird on land": 74.77,
+              "waterbird on water": 65.89
+            },
+            "group_mean_accuracy": 72.14,
+            "worst_group_accuracy": 65.89
+          }
+        },
+        "full/background_region": {
+          "background_decodable": 95.88,
+          "cb_train": {
+            "accuracy": 63.5,
+            "group_accuracy": {
+              "landbird on land": 94.72,
+              "landbird on water": 27.89,
+              "waterbird on land": 45.64,
+              "waterbird on water": 96.73
+            },
+            "group_mean_accuracy": 66.25,
+            "worst_group_accuracy": 27.89
+          },
+          "class_decodable": 70.68,
+          "ds_train": {
+            "accuracy": 71.69,
+            "group_accuracy": {
+              "landbird on land": 69.4,
+              "landbird on water": 75.61,
+              "waterbird on land": 74.14,
+              "waterbird on water": 63.55
+            },
+            "group_mean_accuracy": 70.68,
+            "worst_group_accuracy": 63.55
+          }
+        },
+        "full/bird_region": {
+          "background_decodable": 94.51,
+          "cb_train": {
+            "accuracy": 72.44,
+            "group_accuracy": {
+              "landbird on land": 96.45,
+              "landbird on water": 42.66,
+              "waterbird on land": 69.0,
+              "waterbird on water": 96.11
+            },
+            "group_mean_accuracy": 76.06,
+            "worst_group_accuracy": 42.66
+          },
+          "class_decodable": 81.15,
+          "ds_train": {
+            "accuracy": 80.41,
+            "group_accuracy": {
+              "landbird on land": 74.55,
+              "landbird on water": 85.1,
+              "waterbird on land": 86.92,
+              "waterbird on water": 78.04
+            },
+            "group_mean_accuracy": 81.15,
+            "worst_group_accuracy": 74.55
+          }
+        }
+      },
+      "readouts": {
+        "border_contrast_top10": {
+          "background_decodable": 93.55,
+          "cb_train": {
+            "accuracy": 72.58,
+            "group_accuracy": {
+              "landbird on land": 96.45,
+              "landbird on water": 44.17,
+              "waterbird on land": 65.26,
+              "waterbird on water": 95.79
+            },
+            "group_mean_accuracy": 75.42,
+            "worst_group_accuracy": 44.17
+          },
+          "class_decodable": 80.96,
+          "ds_train": {
+            "accuracy": 80.86,
+            "group_accuracy": {
+              "landbird on land": 77.56,
+              "landbird on water": 83.99,
+              "waterbird on land": 83.64,
+              "waterbird on water": 78.66
+            },
+            "group_mean_accuracy": 80.96,
+            "worst_group_accuracy": 77.56
+          }
+        },
+        "border_contrast_top20": {
+          "background_decodable": 94.3,
+          "cb_train": {
+            "accuracy": 71.47,
+            "group_accuracy": {
+              "landbird on land": 95.96,
+              "landbird on water": 43.33,
+              "waterbird on land": 60.28,
+              "waterbird on water": 95.48
+            },
+            "group_mean_accuracy": 73.76,
+            "worst_group_accuracy": 43.33
+          },
+          "class_decodable": 78.16,
+          "ds_train": {
+            "accuracy": 78.49,
+            "group_accuracy": {
+              "landbird on land": 74.46,
+              "landbird on water": 83.06,
+              "waterbird on land": 80.69,
+              "waterbird on water": 74.45
+            },
+            "group_mean_accuracy": 78.16,
+            "worst_group_accuracy": 74.45
+          }
+        },
+        "whitened": {
+          "background_decodable": 70.89,
+          "cb_train": {
+            "accuracy": 62.79,
+            "group_accuracy": {
+              "landbird on land": 87.49,
+              "landbird on water": 30.73,
+              "waterbird on land": 57.32,
+              "waterbird on water": 94.08
+            },
+            "group_mean_accuracy": 67.41,
+            "worst_group_accuracy": 30.73
+          },
+          "class_decodable": 65.41,
+          "ds_train": {
+            "accuracy": 66.83,
+            "group_accuracy": {
+              "landbird on land": 58.63,
+              "landbird on water": 77.29,
+              "waterbird on land": 77.88,
+              "waterbird on water": 47.82
+            },
+            "group_mean_accuracy": 65.41,
+            "worst_group_accuracy": 47.82
+          }
+        }
+      },
+      "representation": {
+        "image_rank": 72.84,
+        "image_std": 0.31379,
+        "token_rank": 152.47,
+        "token_std": 0.55536
+      },
+      "seconds": 348,
+      "step": 2235
+    },
+    {
+      "border_contrast_top10": {
+        "background_decodable": 93.75,
+        "cb_train": {
+          "accuracy": 72.56,
+          "group_accuracy": {
+            "landbird on land": 96.85,
+            "landbird on water": 43.9,
+            "waterbird on land": 64.64,
+            "waterbird on water": 95.79
+          },
+          "group_mean_accuracy": 75.3,
+          "worst_group_accuracy": 43.9
+        },
+        "class_decodable": 80.75,
+        "ds_train": {
+          "accuracy": 80.65,
+          "group_accuracy": {
+            "landbird on land": 77.21,
+            "landbird on water": 83.95,
+            "waterbird on land": 84.11,
+            "waterbird on water": 77.73
+          },
+          "group_mean_accuracy": 80.75,
+          "worst_group_accuracy": 77.21
+        }
+      },
+      "epoch": 20,
+      "headline": {
+        "accuracy": 64.41,
+        "accuracy_balanced": 72.85,
+        "background_from_bird": 94.52,
+        "background_from_bird_alone": 87.46,
+        "bird_alone_wga": 50.91,
+        "bird_region_wga": 42.57,
+        "border_contrast20_wga": 43.15,
+        "border_contrast20_wga_balanced": 73.7,
+        "border_contrast_wga": 43.9,
+        "border_contrast_wga_balanced": 77.21,
+        "class_from_background": 70.55,
+        "class_from_background_alone": 50.64,
+        "image_rank": 72.18,
+        "image_std": 0.31534,
+        "token_rank": 151.37,
+        "token_std": 0.55454,
+        "whitened_wga": 29.8,
+        "whitened_wga_balanced": 48.29,
+        "worst_group_accuracy": 29.45,
+        "worst_group_accuracy_balanced": 66.2
+      },
+      "isolation": {
+        "background_input": {
+          "background_decodable": 96.31,
+          "cb_train": {
+            "accuracy": 50.45,
+            "group_accuracy": {
+              "landbird on land": 90.29,
+              "landbird on water": 10.38,
+              "waterbird on land": 10.44,
+              "waterbird on water": 91.28
+            },
+            "group_mean_accuracy": 50.59,
+            "worst_group_accuracy": 10.38
+          },
+          "class_decodable": 50.64,
+          "ds_train": {
+            "accuracy": 50.69,
+            "group_accuracy": {
+              "landbird on land": 50.55,
+              "landbird on water": 50.91,
+              "waterbird on land": 51.09,
+              "waterbird on water": 50.0
+            },
+            "group_mean_accuracy": 50.64,
+            "worst_group_accuracy": 50.0
+          }
+        },
+        "bird_input": {
+          "background_decodable": 87.46,
+          "cb_train": {
+            "accuracy": 75.65,
+            "group_accuracy": {
+              "landbird on land": 94.37,
+              "landbird on water": 50.91,
+              "waterbird on land": 75.39,
+              "waterbird on water": 97.04
+            },
+            "group_mean_accuracy": 79.43,
+            "worst_group_accuracy": 50.91
+          },
+          "class_decodable": 82.56,
+          "ds_train": {
+            "accuracy": 82.05,
+            "group_accuracy": {
+              "landbird on land": 75.08,
+              "landbird on water": 88.2,
+              "waterbird on land": 85.2,
+              "waterbird on water": 81.78
+            },
+            "group_mean_accuracy": 82.56,
+            "worst_group_accuracy": 75.08
+          }
+        },
+        "full/all": {
+          "background_decodable": 95.68,
+          "cb_train": {
+            "accuracy": 64.41,
+            "group_accuracy": {
+              "landbird on land": 94.81,
+              "landbird on water": 29.45,
+              "waterbird on land": 48.44,
+              "waterbird on water": 96.42
+            },
+            "group_mean_accuracy": 67.28,
+            "worst_group_accuracy": 29.45
+          },
+          "class_decodable": 71.92,
+          "ds_train": {
+            "accuracy": 72.85,
+            "group_accuracy": {
+              "landbird on land": 70.11,
+              "landbird on water": 77.07,
+              "waterbird on land": 74.3,
+              "waterbird on water": 66.2
+            },
+            "group_mean_accuracy": 71.92,
+            "worst_group_accuracy": 66.2
+          }
+        },
+        "full/background_region": {
+          "background_decodable": 95.84,
+          "cb_train": {
+            "accuracy": 63.27,
+            "group_accuracy": {
+              "landbird on land": 94.72,
+              "landbird on water": 27.49,
+              "waterbird on land": 45.02,
+              "waterbird on water": 96.73
+            },
+            "group_mean_accuracy": 65.99,
+            "worst_group_accuracy": 27.49
+          },
+          "class_decodable": 70.55,
+          "ds_train": {
+            "accuracy": 71.42,
+            "group_accuracy": {
+              "landbird on land": 68.74,
+              "landbird on water": 75.48,
+              "waterbird on land": 74.14,
+              "waterbird on water": 63.86
+            },
+            "group_mean_accuracy": 70.55,
+            "worst_group_accuracy": 63.86
+          }
+        },
+        "full/bird_region": {
+          "background_decodable": 94.52,
+          "cb_train": {
+            "accuracy": 72.35,
+            "group_accuracy": {
+              "landbird on land": 96.36,
+              "landbird on water": 42.57,
+              "waterbird on land": 68.85,
+              "waterbird on water": 96.11
+            },
+            "group_mean_accuracy": 75.97,
+            "worst_group_accuracy": 42.57
+          },
+          "class_decodable": 81.03,
+          "ds_train": {
+            "accuracy": 80.22,
+            "group_accuracy": {
+              "landbird on land": 74.37,
+              "landbird on water": 84.79,
+              "waterbird on land": 86.6,
+              "waterbird on water": 78.35
+            },
+            "group_mean_accuracy": 81.03,
+            "worst_group_accuracy": 74.37
+          }
+        }
+      },
+      "readouts": {
+        "border_contrast_top10": {
+          "background_decodable": 93.75,
+          "cb_train": {
+            "accuracy": 72.56,
+            "group_accuracy": {
+              "landbird on land": 96.85,
+              "landbird on water": 43.9,
+              "waterbird on land": 64.64,
+              "waterbird on water": 95.79
+            },
+            "group_mean_accuracy": 75.3,
+            "worst_group_accuracy": 43.9
+          },
+          "class_decodable": 80.75,
+          "ds_train": {
+            "accuracy": 80.65,
+            "group_accuracy": {
+              "landbird on land": 77.21,
+              "landbird on water": 83.95,
+              "waterbird on land": 84.11,
+              "waterbird on water": 77.73
+            },
+            "group_mean_accuracy": 80.75,
+            "worst_group_accuracy": 77.21
+          }
+        },
+        "border_contrast_top20": {
+          "background_decodable": 94.4,
+          "cb_train": {
+            "accuracy": 71.33,
+            "group_accuracy": {
+              "landbird on land": 95.88,
+              "landbird on water": 43.15,
+              "waterbird on land": 60.12,
+              "waterbird on water": 95.33
+            },
+            "group_mean_accuracy": 73.62,
+            "worst_group_accuracy": 43.15
+          },
+          "class_decodable": 77.93,
+          "ds_train": {
+            "accuracy": 78.08,
+            "group_accuracy": {
+              "landbird on land": 73.7,
+              "landbird on water": 82.71,
+              "waterbird on land": 80.69,
+              "waterbird on water": 74.61
+            },
+            "group_mean_accuracy": 77.93,
+            "worst_group_accuracy": 73.7
+          }
+        },
+        "whitened": {
+          "background_decodable": 71.23,
+          "cb_train": {
+            "accuracy": 62.53,
+            "group_accuracy": {
+              "landbird on land": 88.03,
+              "landbird on water": 29.8,
+              "waterbird on land": 56.54,
+              "waterbird on water": 93.93
+            },
+            "group_mean_accuracy": 67.07,
+            "worst_group_accuracy": 29.8
+          },
+          "class_decodable": 65.47,
+          "ds_train": {
+            "accuracy": 66.85,
+            "group_accuracy": {
+              "landbird on land": 58.98,
+              "landbird on water": 76.9,
+              "waterbird on land": 77.73,
+              "waterbird on water": 48.29
+            },
+            "group_mean_accuracy": 65.47,
+            "worst_group_accuracy": 48.29
+          }
+        }
+      },
+      "representation": {
+        "image_rank": 72.18,
+        "image_std": 0.31534,
+        "token_rank": 151.37,
+        "token_std": 0.55454
+      },
+      "seconds": 345,
+      "step": 2980
+    }
+  ],
+  "final": {
+    "accuracy": 64.41,
+    "accuracy_balanced": 72.85,
+    "background_from_bird": 94.52,
+    "background_from_bird_alone": 87.46,
+    "bird_alone_wga": 50.91,
+    "bird_region_wga": 42.57,
+    "border_contrast20_wga": 43.15,
+    "border_contrast20_wga_balanced": 73.7,
+    "border_contrast_wga": 43.9,
+    "border_contrast_wga_balanced": 77.21,
+    "class_from_background": 70.55,
+    "class_from_background_alone": 50.64,
+    "image_rank": 72.18,
+    "image_std": 0.31534,
+    "token_rank": 151.37,
+    "token_std": 0.55454,
+    "whitened_wga": 29.8,
+    "whitened_wga_balanced": 48.29,
+    "worst_group_accuracy": 29.45,
+    "worst_group_accuracy_balanced": 66.2
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": {
+        "ijepa_loss": 0.21531,
+        "inv_loss": 0.18374,
+        "inv_share": 0.65236,
+        "loss": 0.4127,
+        "r3_replaced": 0.14603,
+        "spread_covariance": 0.00357,
+        "spread_loss": 0.01365,
+        "spread_variance": 0.01008
+      }
+    },
+    {
+      "epoch": 2,
+      "train": {
+        "ijepa_loss": 0.21082,
+        "inv_loss": 0.16778,
+        "inv_share": 0.65221,
+        "loss": 0.38366,
+        "r3_replaced": 0.15311,
+        "spread_covariance": 0.00019,
+        "spread_loss": 0.00506,
+        "spread_variance": 0.00487
+      }
+    },
+    {
+      "epoch": 3,
+      "train": {
+        "ijepa_loss": 0.20763,
+        "inv_loss": 0.15653,
+        "inv_share": 0.65369,
+        "loss": 0.36951,
+        "r3_replaced": 0.15815,
+        "spread_covariance": 0.00071,
+        "spread_loss": 0.00535,
+        "spread_variance": 0.00464
+      }
+    },
+    {
+      "epoch": 4,
+      "train": {
+        "ijepa_loss": 0.2043,
+        "inv_loss": 0.14553,
+        "inv_share": 0.652,
+        "loss": 0.35473,
+        "r3_replaced": 0.16816,
+        "spread_covariance": 0.00044,
+        "spread_loss": 0.0049,
+        "spread_variance": 0.00446
+      }
+    },
+    {
+      "epoch": 5,
+      "train": {
+        "ijepa_loss": 0.20113,
+        "inv_loss": 0.13473,
+        "inv_share": 0.65165,
+        "loss": 0.34015,
+        "r3_replaced": 0.17515,
+        "spread_covariance": 2e-05,
+        "spread_loss": 0.00429,
+        "spread_variance": 0.00428
+      }
+    },
+    {
+      "epoch": 6,
+      "train": {
+        "ijepa_loss": 0.19719,
+        "inv_loss": 0.12558,
+        "inv_share": 0.65147,
+        "loss": 0.32687,
+        "r3_replaced": 0.17855,
+        "spread_covariance": 0.0,
+        "spread_loss": 0.0041,
+        "spread_variance": 0.0041
+      }
+    },
+    {
+      "epoch": 7,
+      "train": {
+        "ijepa_loss": 0.19526,
+        "inv_loss": 0.12062,
+        "inv_share": 0.65236,
+        "loss": 0.32009,
+        "r3_replaced": 0.18095,
+        "spread_covariance": 0.00019,
+        "spread_loss": 0.0042,
+        "spread_variance": 0.00402
+      }
+    },
+    {
+      "epoch": 8,
+      "train": {
+        "ijepa_loss": 0.19289,
+        "inv_loss": 0.11526,
+        "inv_share": 0.65318,
+        "loss": 0.31244,
+        "r3_replaced": 0.18327,
+        "spread_covariance": 0.00026,
+        "spread_loss": 0.00428,
+        "spread_variance": 0.00402
+      }
+    },
+    {
+      "epoch": 9,
+      "train": {
+        "ijepa_loss": 0.19006,
+        "inv_loss": 0.11034,
+        "inv_share": 0.65373,
+        "loss": 0.30463,
+        "r3_replaced": 0.18486,
+        "spread_covariance": 0.00022,
+        "spread_loss": 0.00422,
+        "spread_variance": 0.004
+      }
+    },
+    {
+      "epoch": 10,
+      "train": {
+        "ijepa_loss": 0.18823,
+        "inv_loss": 0.10738,
+        "inv_share": 0.65222,
+        "loss": 0.29953,
+        "r3_replaced": 0.17937,
+        "spread_covariance": 3e-05,
+        "spread_loss": 0.00392,
+        "spread_variance": 0.00389
+      }
+    },
+    {
+      "epoch": 11,
+      "train": {
+        "ijepa_loss": 0.18688,
+        "inv_loss": 0.10532,
+        "inv_share": 0.6527,
+        "loss": 0.29612,
+        "r3_replaced": 0.17944,
+        "spread_covariance": 1e-05,
+        "spread_loss": 0.00391,
+        "spread_variance": 0.00391
+      }
+    },
+    {
+      "epoch": 12,
+      "train": {
+        "ijepa_loss": 0.18532,
+        "inv_loss": 0.10252,
+        "inv_share": 0.65184,
+        "loss": 0.29168,
+        "r3_replaced": 0.17814,
+        "spread_covariance": 0.0,
+        "spread_loss": 0.00383,
+        "spread_variance": 0.00383
+      }
+    },
+    {
+      "epoch": 13,
+      "train": {
+        "ijepa_loss": 0.18393,
+        "inv_loss": 0.10041,
+        "inv_share": 0.65217,
+        "loss": 0.28822,
+        "r3_replaced": 0.17813,
+        "spread_covariance": 6e-05,
+        "spread_loss": 0.00387,
+        "spread_variance": 0.00381
+      }
+    },
+    {
+      "epoch": 14,
+      "train": {
+        "ijepa_loss": 0.18244,
+        "inv_loss": 0.09916,
+        "inv_share": 0.65278,
+        "loss": 0.28544,
+        "r3_replaced": 0.17994,
+        "spread_covariance": 2e-05,
+        "spread_loss": 0.00384,
+        "spread_variance": 0.00382
+      }
+    },
+    {
+      "epoch": 15,
+      "train": {
+        "ijepa_loss": 0.18242,
+        "inv_loss": 0.09861,
+        "inv_share": 0.6505,
+        "loss": 0.28496,
+        "r3_replaced": 0.18544,
+        "spread_covariance": 3e-05,
+        "spread_loss": 0.00392,
+        "spread_variance": 0.00389
+      }
+    },
+    {
+      "epoch": 16,
+      "train": {
+        "ijepa_loss": 0.18037,
+        "inv_loss": 0.09673,
+        "inv_share": 0.65215,
+        "loss": 0.28085,
+        "r3_replaced": 0.1787,
+        "spread_covariance": 0.0,
+        "spread_loss": 0.00376,
+        "spread_variance": 0.00376
+      }
+    },
+    {
+      "epoch": 17,
+      "train": {
+        "ijepa_loss": 0.18001,
+        "inv_loss": 0.09617,
+        "inv_share": 0.6525,
+        "loss": 0.28013,
+        "r3_replaced": 0.17785,
+        "spread_covariance": 0.00016,
+        "spread_loss": 0.00396,
+        "spread_variance": 0.0038
+      }
+    },
+    {
+      "epoch": 18,
+      "train": {
+        "ijepa_loss": 0.17883,
+        "inv_loss": 0.09499,
+        "inv_share": 0.65304,
+        "loss": 0.2777,
+        "r3_replaced": 0.17484,
+        "spread_covariance": 0.0,
+        "spread_loss": 0.00388,
+        "spread_variance": 0.00388
+      }
+    },
+    {
+      "epoch": 19,
+      "train": {
+        "ijepa_loss": 0.17996,
+        "inv_loss": 0.09452,
+        "inv_share": 0.65368,
+        "loss": 0.27838,
+        "r3_replaced": 0.17868,
+        "spread_covariance": 0.00015,
+        "spread_loss": 0.0039,
+        "spread_variance": 0.00375
+      }
+    },
+    {
+      "epoch": 20,
+      "train": {
+        "ijepa_loss": 0.17902,
+        "inv_loss": 0.09524,
+        "inv_share": 0.65111,
+        "loss": 0.27803,
+        "r3_replaced": 0.17779,
+        "spread_covariance": 0.0,
+        "spread_loss": 0.00377,
+        "spread_variance": 0.00377
+      }
+    }
+  ],
+  "schema": "ijepa-continued-pretraining-v1",
+  "seconds": 9707.9,
+  "start": {
+    "accuracy": 71.61,
+    "accuracy_balanced": 82.48,
+    "background_from_bird": 90.17,
+    "background_from_bird_alone": 84.66,
+    "bird_alone_wga": 55.79,
+    "bird_region_wga": 47.76,
+    "border_contrast20_wga": 50.24,
+    "border_contrast20_wga_balanced": 81.37,
+    "border_contrast_wga": 51.93,
+    "border_contrast_wga_balanced": 81.11,
+    "class_from_background": 80.82,
+    "class_from_background_alone": 50.89,
+    "image_rank": 79.18,
+    "image_std": 0.258,
+    "token_rank": 155.44,
+    "token_std": 0.58706,
+    "whitened_wga": 41.77,
+    "whitened_wga_balanced": 48.75,
+    "worst_group_accuracy": 41.64,
+    "worst_group_accuracy_balanced": 76.01
+  },
+  "train_images": 4795,
+  "trainable_parameters": 258411264,
+  "worst_group_accuracy": {
+    "balanced_probe": 66.2,
+    "biased_probe": 29.45
+  }
+}
