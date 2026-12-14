@@ -176,8 +176,14 @@ def run_gate(args, payload: dict, output_dir: Path) -> dict:
 
     def deltas(encoder, name):
         hosts, donors = images[name]
-        return panel_deltas(token_function(encoder, args.device), hosts, donors, panels[name], spec.patch_size,
-                            args.batch_size, args.device)
+        if not len(panels[name]):
+            raise ValueError(f"the {name} panel has no pairs: {panels[name].receipt()['skips'][:3]}")
+        result = panel_deltas(token_function(encoder, args.device), hosts, donors, panels[name], spec.patch_size,
+                              args.batch_size, args.device)
+        broken = sum(not bool(torch.isfinite(delta).all()) for values in result.values() for delta in values)
+        if broken:
+            raise ValueError(f"{broken} non-finite feature deltas on the {name} panel")
+        return result
 
     if args.idea == 2:
         encoder, fingerprint = encoder_of(args, "frozen_a", a_info, "target")
@@ -258,17 +264,34 @@ def main(argv: list[str] | None = None) -> Path:
     return path
 
 
+def gate_status(path: Path, idea: int) -> tuple[str, str]:
+    """``passed``, ``failed`` (a valid negative or inconclusive result) or ``invalid``, with the reason.
+
+    ``invalid`` covers a missing or unreadable file, a gate of another idea and any record whose evidence
+    did not complete (``status`` invalid, no result, or a flag that disagrees with the status).
+    """
+
+    if not path or not str(path).strip() or not Path(path).is_file():
+        return "invalid", f"gate file {path!r} is missing"
+    try:
+        record = json.loads(Path(path).read_text(encoding="utf-8"))
+    except ValueError as error:
+        return "invalid", f"{path} is unreadable: {error}"
+    if record.get("schema") != SCHEMA or record.get("idea") != idea:
+        return "invalid", f"{path} is not an idea-{idea} gate"
+    status, flag = record.get("status"), record.get(f"pass_idea{idea}")
+    if status == "passed" and flag is True and record.get("result"):
+        return "passed", "passed"
+    if status == "failed" and flag is False and record.get("result"):
+        return "failed", f"idea-{idea} gate failed: {record.get('reasons')}"
+    return "invalid", f"idea-{idea} gate {status}: {record.get('reasons')}"
+
+
 def gate_passed(path: Path, idea: int) -> tuple[bool, str]:
     """Whether ``path`` is a passed gate of ``idea``; the second value is the reason when it is not."""
 
-    if not path or not Path(path).is_file():
-        return False, f"gate file {path!r} is missing"
-    record = json.loads(Path(path).read_text(encoding="utf-8"))
-    if record.get("schema") != SCHEMA or record.get("idea") != idea:
-        return False, f"{path} is not an idea-{idea} gate"
-    if record.get(f"pass_idea{idea}") is not True or record.get("status") != "passed":
-        return False, f"idea-{idea} gate {record.get('status')}: {record.get('reasons')}"
-    return True, "passed"
+    status, reason = gate_status(path, idea)
+    return status == "passed", reason
 
 
 if __name__ == "__main__":

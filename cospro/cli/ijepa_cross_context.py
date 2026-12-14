@@ -123,8 +123,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--drift_eval_every", type=int, default=300, help="Steps between held-out drift checks.")
     parser.add_argument("--drift_eval_images", type=int, default=32, help="Held-out verify pairs per drift check.")
     parser.add_argument("--structural_gate", default="", help="gate.json of the idea this run belongs to.")
-    parser.add_argument("--gate_override", default="", choices=("", "smoke"),
-                        help="smoke: run an unsaved bounded smoke test even though the gate did not pass.")
+    parser.add_argument("--gate_override", default="", choices=("", "smoke", "full"),
+                        help="smoke: an unsaved bounded smoke test; full: the full run of MODE=full after a valid "
+                             "negative or inconclusive gate. Neither accepts an invalid gate.")
     # Optimization: the settings of the earlier continued-pretraining runs
     parser.add_argument("--trainable_blocks", type=int, default=12)
     parser.add_argument("--epochs", type=int, default=20)
@@ -300,19 +301,29 @@ def effective_block_weight(args) -> float:
 
 
 def check_structural_gate(args, idea: int) -> dict:
-    """Refuse a structural run unless a passed gate of the same idea backs it (or a bounded smoke test)."""
+    """Checkpoint guard of a structural run: which gate of the same idea allows it.
 
-    from cospro.cli.ijepa_structural_gate import gate_passed
+    A passed gate allows any run. A valid failed (negative or inconclusive) gate allows only an unsaved
+    smoke test of at most ``SMOKE_MAX_STEPS`` steps (``--gate_override smoke``) or the full run of
+    MODE=full (``--gate_override full``), and the record says so. An invalid or missing gate, or a gate
+    of the other idea, allows nothing.
+    """
+
+    from cospro.cli.ijepa_structural_gate import gate_status
 
     path = Path(args.structural_gate) if args.structural_gate else None
-    passed, reason = gate_passed(path, idea) if path else (False, "no --structural_gate given")
+    status, reason = gate_status(path, idea) if path else ("invalid", "no --structural_gate given")
     smoke = (args.gate_override == "smoke" and not args.save_checkpoint and 0 < args.max_steps <= SMOKE_MAX_STEPS)
-    if not passed and not smoke:
-        raise RuntimeError(f"idea {idea}: {reason}; training refused (a smoke test needs --gate_override smoke, "
-                           f"--no-save_checkpoint and 1..{SMOKE_MAX_STEPS} --max_steps).")
-    record = json.loads(path.read_text(encoding="utf-8")) if path and path.is_file() else {}
-    info = {"idea": idea, "gate": str(path) if path else None, "gate_sha256": file_sha256(path) if record else None,
-            "passed": passed, "reason": reason, "override": "smoke" if not passed else None}
+    full = args.gate_override == "full" and args.save_checkpoint and not args.max_steps
+    allowed = status == "passed" or (status == "failed" and (smoke or full))
+    if not allowed:
+        raise RuntimeError(f"idea {idea}: {reason}; training refused (an invalid gate allows nothing; a failed "
+                           f"gate allows --gate_override smoke with --no-save_checkpoint and 1..{SMOKE_MAX_STEPS} "
+                           "--max_steps, or --gate_override full for the complete saved run).")
+    passed = status == "passed"
+    record = json.loads(path.read_text(encoding="utf-8"))
+    info = {"idea": idea, "gate": str(path), "gate_sha256": file_sha256(path), "gate_status": status,
+            "passed": passed, "reason": reason, "override": None if passed else args.gate_override}
     if idea == 3:
         basis_record = ((record.get("result") or {}).get("basis") or {})
         if not basis_record or Path(basis_record.get("path", "")).resolve() != Path(args.drift_basis).resolve():

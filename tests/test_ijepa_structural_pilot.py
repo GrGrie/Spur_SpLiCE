@@ -335,13 +335,104 @@ class GateTests(unittest.TestCase):
         self.assertIn("frozen_a:missing", missing["reasons"])
 
 
-def write_gate(directory: Path, idea: int, passed: bool, basis: str | None = None) -> Path:
-    path = directory / f"gate{idea}_{int(passed)}.json"
-    record = {"schema": GATE_SCHEMA, "idea": idea, "status": "passed" if passed else "failed",
-              f"pass_idea{idea}": passed, "reasons": [] if passed else ["synthetic failure"],
-              "result": {"basis": {"path": basis, "sha256": "0"}} if basis else {}}
+def write_gate(directory: Path, idea: int, passed: bool, basis: str | None = None, status: str | None = None) -> Path:
+    status = status or ("passed" if passed else "failed")
+    path = directory / f"gate{idea}_{status}.json"
+    result = {"statistics": {}, "basis": {"path": basis, "sha256": "0"}} if basis else {"statistics": {}}
+    record = {"schema": GATE_SCHEMA, "idea": idea, "status": status, f"pass_idea{idea}": status == "passed",
+              "reasons": [] if passed else ["synthetic failure"], "result": None if status == "invalid" else result}
     path.write_text(json.dumps(record), encoding="utf-8")
     return path
+
+
+GROUPS = ["background=land, y=landbird", "background=land, y=waterbird", "background=water, y=landbird",
+          "background=water, y=waterbird"]
+
+
+class Scenario:
+    """A, A's probe, a gate and the files a smoke run, a main run and the probe would write."""
+
+    def __init__(self, directory: Path, gate_status: str = "failed", idea: int = 2) -> None:
+        from cospro.cli.ijepa_mean_probe import SCHEMA as PROBE_SCHEMA
+        from cospro.cli.ijepa_mean_probe import score
+        from cospro.tracking.artifacts import sha256_file
+
+        self.directory = directory
+        directory.mkdir(parents=True, exist_ok=True)
+        self.labels = torch.tensor([0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 1])
+        self.groups = torch.tensor([0, 0, 1, 1, 2, 2, 3, 3, 0, 1, 2, 3])
+        self.a_predictions = torch.tensor([0, 0, 0, 1, 1, 0, 1, 1, 0, 0, 0, 1])
+        self.new_predictions = torch.tensor([0, 0, 1, 1, 0, 1, 1, 1, 0, 0, 0, 1])
+        a_checkpoint = directory / "a.pt"
+        a_checkpoint.write_bytes(b"a weights")
+        config = vars(parse_args(["--arm", "plain", "--device", "cpu"]))
+        config.update(ema=list(config["ema"]), crop_scale=list(config["crop_scale"]))
+        self.a_run = directory / "a_run.json"
+        self.write(self.a_run, {"arm": "ijepa_vith14_in1k_waterbirds_plain", "config": config, "dataset": "waterbirds",
+                                "checkpoint": str(a_checkpoint)})
+        self.a_probe = directory / "a_probe.json"
+        self.write(self.a_probe, {"schema": PROBE_SCHEMA, "arm": "ijepa_vith14_in1k_waterbirds_plain",
+                                  "checkpoint": str(a_checkpoint), "eval_split": "val", "dataset": "waterbirds",
+                                  "probe": {"readout": "mean_of_patch_tokens", "fit_split": "train", "l2": 1e-3},
+                                  "result": score(self.a_predictions, self.labels, self.groups, GROUPS),
+                                  "predictions": self.a_predictions.tolist()})
+        basis = str(directory / "basis.pt") if idea == 3 else None
+        self.gate = write_gate(directory, idea, gate_status == "passed", basis, gate_status)
+        self.checkpoint = directory / "continued.pt"
+        self.checkpoint.write_bytes(b"new weights")
+        self.arm = "ijepa_vith14_in1k_waterbirds_plain_brc0.1"
+        self.run_json = directory / "run.json"
+        self.write(self.run_json, {"arm": self.arm, "steps": 2980, "checkpoint": str(self.checkpoint),
+                                   "checkpoint_record": {"sha256": sha256_file(self.checkpoint)},
+                                   "history": [{"epoch": 1, "train": {"loss": 0.3, "block_aux_raw": 0.1}}]})
+        self.smoke_json = directory / "smoke_run.json"
+        self.write(self.smoke_json, {"steps": 3, "checkpoint": None, "gpu_peak_memory_gb": 1.5,
+                                     "history": [{"epoch": 1, "train": {"loss": 0.4}}]})
+        self.probe_json = directory / "probe.json"
+        self.write_probe()
+        self.train_calls: list[list[str]] = []
+        self.probe_calls: list[list[str]] = []
+
+    @staticmethod
+    def write(path: Path, payload: dict) -> Path:
+        path.write_text(json.dumps(payload), encoding="utf-8")
+        return path
+
+    def write_probe(self, **changes) -> None:
+        from cospro.cli.ijepa_mean_probe import SCHEMA as PROBE_SCHEMA
+        from cospro.cli.ijepa_mean_probe import score
+
+        payload = {"schema": PROBE_SCHEMA, "arm": self.arm, "checkpoint": str(self.checkpoint),
+                   "source_run": str(self.run_json), "eval_split": "val", "dataset": "waterbirds",
+                   "result": score(self.new_predictions, self.labels, self.groups, GROUPS),
+                   "predictions": self.new_predictions.tolist()}
+        self.write(self.probe_json, payload | changes)
+
+    def train(self, argv):
+        self.train_calls.append(argv)
+        return self.smoke_json if "--max_steps" in argv else self.run_json
+
+    def probe(self, argv):
+        self.probe_calls.append(argv)
+        return self.probe_json
+
+    def patches(self, train=None, probe=None, gate=None):
+        return [mock.patch.object(pilot, "run_gate", side_effect=gate or (lambda argv: self.gate)),
+                mock.patch.object(pilot, "run_train", side_effect=train or self.train),
+                mock.patch.object(pilot, "run_probe", side_effect=probe or self.probe),
+                mock.patch.object(pilot, "evaluation_labels", return_value=(self.labels, self.groups, GROUPS))]
+
+    def run(self, mode: str = "full", *extra: str, attempt: str = "a", idea: int = 2, **patches) -> Path:
+        argv = ["--idea", str(idea), "--mode", mode, "--a_run", str(self.a_run), "--a_probe", str(self.a_probe),
+                "--smoke_steps", "3", "--attempt_id", attempt, "--device", "cpu", *extra]
+        active = self.patches(**patches)
+        for patch in active:
+            patch.start()
+        try:
+            return pilot.main(argv)
+        finally:
+            for patch in active:
+                patch.stop()
 
 
 class PilotTests(unittest.TestCase):
@@ -354,94 +445,230 @@ class PilotTests(unittest.TestCase):
     def tearDown(self):
         self.environment.stop()
 
-    def test_failed_gate_never_starts_training_or_probing(self):
+    def record(self, attempt: str = "a", mode: str = "full", idea: int = 2) -> dict:
+        path = (self.directory / "outputs" / "seeds" / "ijepa_structural_pilot" / "seed_00"
+                / f"ijepa_vith14_in1k_waterbirds_idea{idea}_{mode}" / attempt / "pilot.json")
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def assert_aborts(self, scenario: Scenario, category: str, attempt: str, **patches) -> dict:
+        with self.assertRaises(pilot.PilotAbort) as caught:
+            scenario.run("full", attempt=attempt, **patches)
+        self.assertEqual(caught.exception.category, category)
+        record = self.record(attempt)
+        self.assertEqual((record["decision"], record["abort_category"]), ("aborted", category))
+        self.assertEqual(scenario.probe_calls, [], "an aborted job never probes")
+        return record
+
+    # Conditional pilot
+
+    def test_pilot_records_a_valid_negative_gate_and_never_trains_or_probes(self):
         for idea in (2, 3):
-            gate = write_gate(self.directory, idea, False)
-            with mock.patch.object(pilot, "run_gate", return_value=gate), \
-                    mock.patch.object(pilot, "run_train", side_effect=AssertionError("trained")) as train, \
-                    mock.patch.object(pilot, "run_probe", side_effect=AssertionError("probed")) as probe:
-                path = pilot.main(["--idea", str(idea), "--mode", "pilot", "--attempt_id", f"t{idea}", "--device", "cpu"])
+            scenario = Scenario(self.directory / f"i{idea}", "failed", idea)
+            path = scenario.run("pilot", attempt=f"t{idea}", idea=idea)
             record = json.loads(path.read_text(encoding="utf-8"))
             self.assertEqual(record["decision"], "skipped")
-            self.assertFalse(record["gate"]["passed"])
-            train.assert_not_called()
-            probe.assert_not_called()
+            self.assertEqual(record["gate"]["status"], "failed")
+            self.assertEqual((scenario.train_calls, scenario.probe_calls), ([], []))
+
+    def setUpScenario(self, *arguments, **keywords) -> Scenario:
+        return Scenario(self.directory, *arguments, **keywords)
 
     def test_one_idea_passing_does_not_launch_the_other(self):
-        gate = write_gate(self.directory, 2, True)
-        self.assertEqual(gate_passed(gate, 2), (True, "passed"))
-        self.assertFalse(gate_passed(gate, 3)[0])
-        with mock.patch.object(pilot, "run_gate", return_value=gate), \
-                mock.patch.object(pilot, "run_train", side_effect=AssertionError("trained")) as train, \
-                mock.patch.object(pilot, "run_probe", side_effect=AssertionError("probed")) as probe:
-            record = json.loads(pilot.main(["--idea", "3", "--mode", "pilot", "--attempt_id", "x",
-                                            "--device", "cpu"]).read_text(encoding="utf-8"))
-        self.assertEqual(record["decision"], "skipped")
-        train.assert_not_called()
-        probe.assert_not_called()
-        args = plain_args("--drift_basis", "basis.pt", "--drift_weight", "1", "--structural_gate", str(gate))
+        scenario = self.setUpScenario("passed", 2)
+        self.assertEqual(gate_passed(scenario.gate, 2), (True, "passed"))
+        self.assertFalse(gate_passed(scenario.gate, 3)[0])
+        for mode in ("pilot", "full"):
+            with self.assertRaises(pilot.PilotAbort) as caught:
+                scenario.run(mode, attempt=f"x{mode}", idea=3)
+            self.assertEqual(caught.exception.category, "invalid_diagnostic")
+        self.assertEqual((scenario.train_calls, scenario.probe_calls), ([], []))
+        args = plain_args("--drift_basis", "basis.pt", "--drift_weight", "1", "--structural_gate", str(scenario.gate))
         with self.assertRaises(RuntimeError):
             check_structural_gate(args, 3)
 
-    def test_training_refuses_without_a_passed_gate_except_bounded_unsaved_smoke(self):
+    # Trainer checkpoint guard
+
+    def test_checkpoint_guard_by_gate_status_and_override(self):
+        base = ["--block_aux", "centered", "--block_aux_weight", "0.1", "--structural_gate"]
         failed = write_gate(self.directory, 2, False)
-        args = plain_args("--block_aux", "centered", "--block_aux_weight", "0.1", "--structural_gate", str(failed))
-        with self.assertRaises(RuntimeError):
-            check_structural_gate(args, 2)
-        args = plain_args("--block_aux", "centered", "--block_aux_weight", "0.1", "--structural_gate", str(failed),
-                          "--gate_override", "smoke", "--max_steps", "20")
-        with self.assertRaises(RuntimeError):
-            check_structural_gate(args, 2)  # still saves a checkpoint
-        args = plain_args("--block_aux", "centered", "--block_aux_weight", "0.1", "--structural_gate", str(failed),
-                          "--gate_override", "smoke", "--max_steps", "20", "--no-save_checkpoint")
-        self.assertEqual(check_structural_gate(args, 2)["override"], "smoke")
+        invalid = write_gate(self.directory, 2, False, status="invalid")
         passed = write_gate(self.directory, 2, True)
-        args = plain_args("--block_aux", "centered", "--block_aux_weight", "0.1", "--structural_gate", str(passed))
-        self.assertTrue(check_structural_gate(args, 2)["passed"])
+        smoke = ["--gate_override", "smoke", "--max_steps", "20", "--no-save_checkpoint"]
+        refused = [[str(failed)], [str(failed), "--gate_override", "smoke", "--max_steps", "20"],
+                   [str(failed), "--gate_override", "smoke", "--max_steps", "500", "--no-save_checkpoint"],
+                   [str(failed), "--gate_override", "full", "--max_steps", "20"],
+                   [str(failed), "--gate_override", "full", "--no-save_checkpoint"],
+                   [str(invalid), *smoke], [str(invalid), "--gate_override", "full"], [str(invalid)]]
+        for extra in refused:
+            with self.subTest(extra=extra), self.assertRaises(RuntimeError):
+                check_structural_gate(plain_args(*base, *extra), 2)
+        self.assertEqual(check_structural_gate(plain_args(*base, str(failed), *smoke), 2)["override"], "smoke")
+        full = check_structural_gate(plain_args(*base, str(failed), "--gate_override", "full"), 2)
+        self.assertEqual((full["override"], full["gate_status"], full["passed"]), ("full", "failed", False))
+        self.assertTrue(check_structural_gate(plain_args(*base, str(passed)), 2)["passed"])
 
-    def test_missing_checkpoint_is_never_probed(self):
-        gate = write_gate(self.directory, 2, True)
-        run_json = self.directory / "run.json"
-        run_json.write_text(json.dumps({"checkpoint": None, "checkpoint_record": None}), encoding="utf-8")
-        for returned in (run_json, None, Path("")):
-            with mock.patch.object(pilot, "run_gate", return_value=gate), \
-                    mock.patch.object(pilot, "check_matched_to_a", return_value={}), \
-                    mock.patch.object(pilot, "run_train", return_value=returned), \
-                    mock.patch.object(pilot, "run_probe", side_effect=AssertionError("probed")) as probe:
-                with self.assertRaises(RuntimeError):
-                    pilot.main(["--idea", "2", "--mode", "pilot", "--attempt_id", f"m{len(str(returned))}",
-                                "--device", "cpu"])
-            probe.assert_not_called()
+    # MODE=full
 
-    def test_passed_gate_trains_then_probes_the_new_checkpoint(self):
-        gate = write_gate(self.directory, 2, True)
-        checkpoint = self.directory / "continued.pt"
-        checkpoint.write_bytes(b"weights")
-        from cospro.tracking.artifacts import sha256_file
-
-        run_json = self.directory / "new_run.json"
-        run_json.write_text(json.dumps({"checkpoint": str(checkpoint),
-                                        "checkpoint_record": {"sha256": sha256_file(checkpoint)}}), encoding="utf-8")
-        probe_json = self.directory / "probe.json"
-        probe_json.write_text(json.dumps({"checkpoint": str(checkpoint), "eval_split": "val",
-                                          "result": {"worst_group_accuracy": 70.0, "accuracy": 90.0}}),
-                              encoding="utf-8")
-        with mock.patch.object(pilot, "run_gate", return_value=gate), \
-                mock.patch.object(pilot, "check_matched_to_a", return_value={}), \
-                mock.patch.object(pilot, "run_train", return_value=run_json) as train, \
-                mock.patch.object(pilot, "run_probe", return_value=probe_json) as probe:
-            path = pilot.main(["--idea", "2", "--mode", "pilot", "--attempt_id", "ok", "--device", "cpu"])
-        argv = train.call_args[0][0]
-        self.assertIn("--block_aux", argv)
-        self.assertEqual(argv[argv.index("--block_aux") + 1], "centered")
-        self.assertEqual(argv[argv.index("--arm") + 1], "plain")
-        self.assertNotIn("--max_steps", argv)
-        probe_argv = probe.call_args[0][0]
-        self.assertEqual(probe_argv[probe_argv.index("--run_json") + 1], str(run_json))
-        self.assertNotIn("--final_test", probe_argv)
+    def test_full_mode_continues_after_a_valid_negative_gate_and_probes_the_new_checkpoint(self):
+        scenario = self.setUpScenario("failed", 2)
+        path = scenario.run("full", "--use_wandb")
         record = json.loads(path.read_text(encoding="utf-8"))
         self.assertEqual(record["decision"], "trained_and_probed")
-        self.assertEqual(record["probe"]["worst_group_accuracy"], 70.0)
+        self.assertEqual(record["gate"]["status"], "failed")
+        smoke, main = scenario.train_calls
+        self.assertIn("--no-save_checkpoint", smoke)
+        self.assertEqual(smoke[smoke.index("--max_steps") + 1], "3")
+        self.assertNotIn("--use_wandb", smoke)
+        for flag in ("--max_steps", "--no-save_checkpoint", "--epochs"):
+            self.assertNotIn(flag, main)
+        self.assertEqual(main[main.index("--gate_override") + 1], "full")
+        self.assertIn("--use_wandb", main)
+        self.assertEqual(smoke[smoke.index("--seed") + 1], main[main.index("--seed") + 1])
+        probe_argv, = scenario.probe_calls
+        self.assertEqual(probe_argv[probe_argv.index("--run_json") + 1], str(scenario.run_json))
+        self.assertNotIn("--final_test", probe_argv)
+        comparison = record["comparison"]
+        self.assertEqual(comparison["worst_group_accuracy"]["a"], scenario_wga(scenario.a_predictions, scenario))
+        paired = comparison["paired"]
+        self.assertTrue(paired["verified"])
+        right_a = scenario.a_predictions == scenario.labels
+        right_new = scenario.new_predictions == scenario.labels
+        self.assertEqual(paired["wrong_to_right"], int((~right_a & right_new).sum()))
+        self.assertEqual(paired["right_to_wrong"], int((right_a & ~right_new).sum()))
+        summary = (path.parent / "summary.md").read_text(encoding="utf-8")
+        diagnostic, outcome = summary.split("## WGA outcome")
+        self.assertIn("Gate status: **failed**", diagnostic)
+        self.assertIn("job25935725", outcome)
+        for name in GROUPS:
+            self.assertIn(f"| {name} |", outcome)
+        self.assertIn("wrong→right", outcome)
+
+    def test_full_mode_passed_gate_trains_without_override(self):
+        scenario = self.setUpScenario("passed", 2)
+        scenario.run("full")
+        self.assertNotIn("--gate_override", scenario.train_calls[1])
+
+    def test_unverified_order_omits_paired_counts_but_keeps_the_result(self):
+        scenario = self.setUpScenario("failed", 2)
+        scenario.write_probe(predictions=scenario.new_predictions.flip(0).tolist())
+        record = json.loads(scenario.run("full").read_text(encoding="utf-8"))
+        self.assertEqual(record["decision"], "trained_and_probed")
+        self.assertFalse(record["comparison"]["paired"]["verified"])
+        self.assertIn("Paired counts omitted", (self.record_dir() / "summary.md").read_text(encoding="utf-8"))
+
+    def record_dir(self, attempt: str = "a") -> Path:
+        return (self.directory / "outputs" / "seeds" / "ijepa_structural_pilot" / "seed_00"
+                / "ijepa_vith14_in1k_waterbirds_idea2_full" / attempt)
+
+    # Aborts: broken evidence stops the job
+
+    def test_invalid_or_crashed_diagnostic_aborts_before_training(self):
+        scenario = self.setUpScenario("invalid", 2)
+        self.assert_aborts(scenario, "invalid_diagnostic", "inv")
+        crashed = self.setUpScenario("passed", 2)
+
+        def crash(argv):
+            raise RuntimeError("CUDA error")
+
+        self.assert_aborts(crashed, "invalid_diagnostic", "crash", gate=crash)
+        self.assertEqual(scenario.train_calls + crashed.train_calls, [])
+
+    def test_idea3_gate_without_basis_aborts(self):
+        scenario = self.setUpScenario("failed", 2)
+        gate = write_gate(self.directory, 3, False)  # valid failure but no basis
+        with self.assertRaises(pilot.PilotAbort) as caught:
+            scenario.run("full", attempt="nb", idea=3, gate=lambda argv: gate)
+        self.assertEqual(caught.exception.category, "invalid_diagnostic")
+        self.assertEqual(scenario.train_calls, [])
+
+    def test_a_settings_checkpoint_or_probe_mismatch_aborts_before_training(self):
+        scenario = self.setUpScenario("failed", 2)
+        a_run = json.loads(scenario.a_run.read_text(encoding="utf-8"))
+        scenario.write(scenario.a_run, a_run | {"config": a_run["config"] | {"lr": 3e-5}})
+        record = self.assert_aborts(scenario, "a_mismatch", "cfg")
+        self.assertIn("lr", record["reason"])
+        scenario.write(scenario.a_run, a_run)
+        probe = json.loads(scenario.a_probe.read_text(encoding="utf-8"))
+        for attempt, change in (("ck", {"checkpoint": "/scratch/other/continued.pt"}), ("sp", {"eval_split": "test"}),
+                                ("ro", {"probe": probe["probe"] | {"readout": "centre"}})):
+            scenario.write(scenario.a_probe, probe | change)
+            self.assert_aborts(scenario, "a_mismatch", attempt)
+        scenario.write(scenario.a_probe, probe)
+        scenario.a_probe.unlink()
+        self.assert_aborts(scenario, "a_mismatch", "gone")
+        self.assertEqual(scenario.train_calls, [])
+
+    def test_failed_smoke_aborts_before_the_main_run(self):
+        scenario = self.setUpScenario("failed", 2)
+
+        def crash(argv):
+            scenario.train_calls.append(argv)
+            raise torch.cuda.OutOfMemoryError("CUDA out of memory") if hasattr(torch.cuda, "OutOfMemoryError") \
+                else RuntimeError("CUDA out of memory")
+
+        self.assert_aborts(scenario, "smoke_failed", "oom", train=crash)
+        self.assertEqual(len(scenario.train_calls), 1)
+        for attempt, change in (("short", {"steps": 2}), ("saved", {"checkpoint": "x.pt"})):
+            smoke = json.loads(scenario.smoke_json.read_text(encoding="utf-8"))
+            scenario.write(scenario.smoke_json, smoke | change)
+            scenario.train_calls.clear()
+            self.assert_aborts(scenario, "smoke_failed", attempt)
+            self.assertEqual(len(scenario.train_calls), 1, "the main run never starts after a failed smoke")
+            scenario.write(scenario.smoke_json, smoke)
+
+    def test_nonfinite_loss_aborts_in_smoke_or_main_run(self):
+        scenario = self.setUpScenario("failed", 2)
+
+        def nonfinite_main(argv):
+            scenario.train_calls.append(argv)
+            if "--max_steps" in argv:
+                return scenario.smoke_json
+            raise FloatingPointError("Non-finite loss at step 812")
+
+        self.assert_aborts(scenario, "nonfinite_loss", "main", train=nonfinite_main)
+        run = json.loads(scenario.run_json.read_text(encoding="utf-8"))
+        scenario.write(scenario.run_json, run | {"history": [{"epoch": 1, "train": {"loss": float("nan")}}]})
+        self.assert_aborts(scenario, "nonfinite_loss", "nan_history")
+        scenario.write(scenario.run_json, run)
+        smoke = json.loads(scenario.smoke_json.read_text(encoding="utf-8"))
+        scenario.write(scenario.smoke_json, smoke | {"history": [{"epoch": 1, "train": {"loss": float("inf")}}]})
+        self.assert_aborts(scenario, "nonfinite_loss", "nan_smoke")
+
+    def test_missing_checkpoint_aborts_and_is_never_probed(self):
+        scenario = self.setUpScenario("failed", 2)
+        run = json.loads(scenario.run_json.read_text(encoding="utf-8"))
+        cases = [("none", run | {"checkpoint": None}), ("gone", run | {"checkpoint": str(self.directory / "gone.pt")}),
+                 ("sha", run | {"checkpoint_record": {"sha256": "0" * 64}})]
+        for attempt, payload in cases:
+            scenario.write(scenario.run_json, payload)
+            self.assert_aborts(scenario, "missing_checkpoint", attempt)
+        scenario.write(scenario.run_json, run)
+        for attempt, returned in (("nojson", None), ("empty", Path(""))):
+            def train(argv, returned=returned):
+                return scenario.smoke_json if "--max_steps" in argv else returned
+            self.assert_aborts(scenario, "missing_checkpoint", attempt, train=train)
+
+    def test_no_fallback_to_the_official_probe(self):
+        scenario = self.setUpScenario("failed", 2)
+        cases = (("official", {"checkpoint": None, "source_run": None, "arm": "ijepa_vith14_in1k_waterbirds_official"}),
+                 ("a_ckpt", {"checkpoint": json.loads(scenario.a_probe.read_text(encoding="utf-8"))["checkpoint"]}),
+                 ("other_run", {"source_run": str(self.directory / "other" / "run.json")}),
+                 ("test_split", {"eval_split": "test"}))
+        for attempt, change in cases:
+            scenario.write_probe(**change)
+            calls = len(scenario.probe_calls)
+            with self.assertRaises(pilot.PilotAbort) as caught:
+                scenario.run("full", attempt=attempt)
+            self.assertEqual(caught.exception.category, "probe_mismatch")
+            self.assertEqual(self.record(attempt)["abort_category"], "probe_mismatch")
+            argv = scenario.probe_calls[calls]
+            self.assertEqual(argv[argv.index("--run_json") + 1], str(scenario.run_json))
+        for attempt, error in (("crash", RuntimeError("checkpoint missing")),):
+            def probe(argv, error=error):
+                raise error
+            with self.assertRaises(pilot.PilotAbort) as caught:
+                scenario.run("full", attempt=attempt, probe=probe)
+            self.assertEqual(caught.exception.category, "probe_mismatch")
 
     def test_gate_with_missing_a_reference_is_invalid(self):
         path = gate_main(["--idea", "3", "--a_run", str(self.directory / "absent.json"), "--attempt_id", "g",
@@ -463,6 +690,12 @@ class PilotTests(unittest.TestCase):
                     ["--arm", "plain", "--block_aux", "centered", "--block_aux_weight", "0.1", "--drift_basis", "b"]):
             with self.assertRaises(SystemExit), mock.patch("sys.stderr"):
                 parse_args([*bad, "--device", "cpu"])
+
+
+def scenario_wga(predictions: torch.Tensor, scenario: Scenario) -> float:
+    from cospro.cli.ijepa_mean_probe import score
+
+    return score(predictions, scenario.labels, scenario.groups, GROUPS)["worst_group_accuracy"]
 
 
 class FakeImages:
@@ -601,12 +834,45 @@ class EndToEndCpuTests(unittest.TestCase):
                                         ).read_text(encoding="utf-8"))
         self.assertEqual(plain["receipts"]["first_steps"], control["receipts"]["first_steps"])
 
+    def test_main_run_after_a_smoke_run_restarts_from_scratch(self):
+        """MODE=full runs smoke and main training in one process; the main run must equal a fresh one."""
+
+        from cospro.cli.ijepa_cross_context import main as train_main
+
+        common = ["--arm", "plain", "--device", "cpu", "--batch_size", "4", "--num_workers", "0", "--epochs", "1",
+                  "--trainable_blocks", "1", "--stats_images", "4", "--study", "restart", "--no-save_checkpoint"]
+        alone = json.loads(train_main(common + ["--max_steps", "3", "--attempt_id", "alone"]).read_text(encoding="utf-8"))
+        torch.manual_seed(123)
+        train_main(common + ["--max_steps", "2", "--attempt_id", "smoke"])
+        after = json.loads(train_main(common + ["--max_steps", "3", "--attempt_id", "after"]).read_text(encoding="utf-8"))
+        self.assertEqual(alone["history"], after["history"])
+        self.assertEqual(alone["receipts"], after["receipts"])
+        self.assertEqual(alone["token_spread"], after["token_spread"])
+
+    def test_full_override_saves_only_after_a_valid_gate(self):
+        from cospro.cli.ijepa_cross_context import main as train_main
+
+        gate = self.gate(2, "full2")
+        record = json.loads(gate.read_text(encoding="utf-8"))
+        common = ["--arm", "plain", "--device", "cpu", "--batch_size", "4", "--num_workers", "0", "--epochs", "1",
+                  "--trainable_blocks", "1", "--stats_images", "4", "--study", "fullguard", "--block_aux",
+                  "centered", "--block_aux_weight", "0.1", "--gate_override", "full"]
+        if record["status"] == "failed":
+            run = json.loads(train_main(common + ["--structural_gate", str(gate), "--attempt_id", "ok"]
+                                        ).read_text(encoding="utf-8"))
+            self.assertEqual(run["structural"]["gate_status"], "failed")
+            self.assertEqual(run["structural"]["override"], "full")
+            self.assertTrue(Path(run["checkpoint"]).is_file())
+        invalid = write_gate(self.directory, 2, False, status="invalid")
+        with self.assertRaises(RuntimeError):
+            train_main(common + ["--structural_gate", str(invalid), "--attempt_id", "bad"])
+
     def test_settings_are_checked_against_a(self):
         args = pilot.parse_args(["--idea", "2", "--mode", "pilot", "--a_run", str(self.a_run), "--device", "cpu"])
         argv = pilot.train_argv(args, Path("gate.json"), {})
         self.assertEqual(pilot.check_matched_to_a(args, argv)["epochs"], 20)
-        with self.assertRaises(RuntimeError):
-            pilot.check_matched_to_a(args, argv + ["--epochs", "5"])
+        with self.assertRaises(pilot.PilotAbort):
+            pilot.check_matched_to_a(args, argv + ["--lr", "5e-5"])
 
 
 class LauncherTests(unittest.TestCase):
