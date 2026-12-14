@@ -1,0 +1,775 @@
+{
+  "attempt_id": "job25940399",
+  "config": {
+    "attempt_id": "job25940399",
+    "batch_size": 64,
+    "ckpt": "",
+    "clean_run": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_clean/job25940397/run.json",
+    "data_folder": "/home/xar68reb/Datasets",
+    "device": "cuda",
+    "eval_per_class": 20,
+    "eval_split": "test",
+    "features": null,
+    "l2": 0.001,
+    "neighbours": 10,
+    "num_workers": 4,
+    "pairs": 2000,
+    "plot_points": 200,
+    "reference": true,
+    "save_features": true,
+    "seed": 0,
+    "spurious_run": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/run.json",
+    "study": "ijepa_cifar_line_pair_smoke"
+  },
+  "differences": {
+    "cka_between_arms": {
+      "clean": 1.0,
+      "lined": 1.0
+    },
+    "spurious_minus_clean": {
+      "clean_class_neighbour_rate": {
+        "ci95": [
+          -0.003,
+          0.001
+        ],
+        "mean": -0.001,
+        "n": 200
+      },
+      "clean_line_color_neighbour_rate": {
+        "ci95": [
+          -0.0032,
+          0.0002
+        ],
+        "mean": -0.0015,
+        "n": 200
+      },
+      "lined_class_neighbour_rate": {
+        "ci95": [
+          -0.0024,
+          0.0004
+        ],
+        "mean": -0.001,
+        "n": 200
+      },
+      "lined_line_color_neighbour_rate": {
+        "ci95": [
+          -0.0002,
+          0.0032
+        ],
+        "mean": 0.0015,
+        "n": 200
+      }
+    }
+  },
+  "features": {
+    "encoders": {
+      "clean_trained": {
+        "changed_target_tensors": 146,
+        "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_clean/job25940397/continued.pt",
+        "checkpoint_sha256": "5ce4f366b83c933e5a2d0117bfa932d66f6c50eb5bca951e7eeb823d22bb70b2",
+        "overlay": "clean",
+        "run_json": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_clean/job25940397/run.json"
+      },
+      "official_frozen": {
+        "checkpoint": "official",
+        "checkpoint_sha256": null,
+        "init_fingerprint": "a7a9b10382c83929975b085bc608b1bba843d0d53dae9c7b5dd764be6cfac094",
+        "overlay": null
+      },
+      "spurious_trained": {
+        "changed_target_tensors": 146,
+        "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/continued.pt",
+        "checkpoint_sha256": "e067f8aae31b2eda2fa5c5c946ae73ca725ce57f275894cc4f9ad7e4e525037c",
+        "overlay": "spurious",
+        "run_json": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/run.json"
+      }
+    },
+    "path": "/scratch/xar68reb/CoSpRo/features/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/compare/job25940399/features.pt",
+    "sha256": "944f2f86eb021f194cf4732898f25a5a1e54d18d21e6f8822961781fb0dacc48"
+  },
+  "files": [
+    "feature_space_clean.pdf",
+    "feature_space_clean.png",
+    "feature_space_lined.pdf",
+    "feature_space_lined.png",
+    "feature_space_reference.pdf",
+    "feature_space_reference.png",
+    "panel_ids.csv",
+    "readable_vs_organizing.pdf",
+    "readable_vs_organizing.png",
+    "results.json",
+    "summary.md"
+  ],
+  "git_commit": "96ad1ed87bca466b7821dc9468ca9bf34d085490",
+  "metrics": {
+    "clean_trained": {
+      "effective_rank": {
+        "clean": 145.5,
+        "lined": 142.5
+      },
+      "feature_norm": {
+        "clean": 21.6325,
+        "lined": 22.0363
+      },
+      "neighbours": {
+        "clean": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.5344,
+              0.6166
+            ],
+            "mean": 0.5755,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0588,
+              0.0812
+            ],
+            "mean": 0.07,
+            "n": 200
+          }
+        },
+        "k": 10,
+        "lined": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.4356,
+              0.5174
+            ],
+            "mean": 0.4765,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0797,
+              0.1023
+            ],
+            "mean": 0.091,
+            "n": 200
+          }
+        }
+      },
+      "probes": {
+        "class_from_clean": {
+          "accuracy": 0.86,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 86,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "class_from_lined": {
+          "accuracy": 0.71,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 71,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_clean": {
+          "accuracy": 0.09,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 9,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_lined": {
+          "accuracy": 0.22,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 22,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        }
+      },
+      "shift": {
+        "common_direction_per_color": 0.3435,
+        "cosine": 0.9454,
+        "linear_cka": 0.8812,
+        "mean_pair_distance": 19.0187,
+        "neighbour_overlap": 0.6265,
+        "relative_shift": 0.315,
+        "shift_over_pair_distance": 0.3606
+      }
+    },
+    "official_frozen": {
+      "effective_rank": {
+        "clean": 145.6,
+        "lined": 142.6
+      },
+      "feature_norm": {
+        "clean": 21.6278,
+        "lined": 22.0244
+      },
+      "neighbours": {
+        "clean": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.5342,
+              0.6168
+            ],
+            "mean": 0.5755,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0593,
+              0.0817
+            ],
+            "mean": 0.0705,
+            "n": 200
+          }
+        },
+        "k": 10,
+        "lined": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.4325,
+              0.5145
+            ],
+            "mean": 0.4735,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0792,
+              0.1018
+            ],
+            "mean": 0.0905,
+            "n": 200
+          }
+        }
+      },
+      "probes": {
+        "class_from_clean": {
+          "accuracy": 0.85,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 85,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "class_from_lined": {
+          "accuracy": 0.7,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 70,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_clean": {
+          "accuracy": 0.09,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 9,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_lined": {
+          "accuracy": 0.22,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 22,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        }
+      },
+      "shift": {
+        "common_direction_per_color": 0.3414,
+        "cosine": 0.9451,
+        "linear_cka": 0.8801,
+        "mean_pair_distance": 19.0344,
+        "neighbour_overlap": 0.6215,
+        "relative_shift": 0.3155,
+        "shift_over_pair_distance": 0.3609
+      }
+    },
+    "spurious_trained": {
+      "effective_rank": {
+        "clean": 145.5,
+        "lined": 142.5
+      },
+      "feature_norm": {
+        "clean": 21.6468,
+        "lined": 22.05
+      },
+      "neighbours": {
+        "clean": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.5334,
+              0.6156
+            ],
+            "mean": 0.5745,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0574,
+              0.0796
+            ],
+            "mean": 0.0685,
+            "n": 200
+          }
+        },
+        "k": 10,
+        "lined": {
+          "class": {
+            "chance": 0.0955,
+            "ci95": [
+              0.4345,
+              0.5165
+            ],
+            "mean": 0.4755,
+            "n": 200
+          },
+          "line_color": {
+            "chance": 0.0955,
+            "ci95": [
+              0.0811,
+              0.1039
+            ],
+            "mean": 0.0925,
+            "n": 200
+          }
+        }
+      },
+      "probes": {
+        "class_from_clean": {
+          "accuracy": 0.86,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 86,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "class_from_lined": {
+          "accuracy": 0.7,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 70,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_clean": {
+          "accuracy": 0.09,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 9,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        },
+        "line_color_from_lined": {
+          "accuracy": 0.22,
+          "chance": 0.1,
+          "converged": true,
+          "correct": 22,
+          "eval_images": 100,
+          "fit_images": 100,
+          "l2": 0.001,
+          "majority": 0.1
+        }
+      },
+      "shift": {
+        "common_direction_per_color": 0.344,
+        "cosine": 0.9457,
+        "linear_cka": 0.8818,
+        "mean_pair_distance": 19.008,
+        "neighbour_overlap": 0.6255,
+        "relative_shift": 0.3143,
+        "shift_over_pair_distance": 0.3602
+      }
+    }
+  },
+  "panel": {
+    "class_by_color": [
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ],
+      [
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    ],
+    "class_counts": [
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "color_counts": [
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "eval_split": "test",
+    "ids_sha256": "2f0dd9ee90968ed111a937359d3517e31b1fec6c73e6cbedbc01c462cea940a9",
+    "images": 200,
+    "input_sha256": {
+      "clean": "b857d4e8fd5b9a6374d40c01e067a586219314095b21b133d98a8756300c676f",
+      "lined": "7f25540b596de264b75de88d38ab3b4dab50b19feb3e480be41b5a9068d738b0"
+    },
+    "per_class_color_max": 2,
+    "per_class_color_min": 2,
+    "plotted_images": 200,
+    "probe_eval_images": 100,
+    "probe_fit_images": 100,
+    "sha256": "34766bc2c8a44bc3b2e62a6a04e77c49a7a7590ffa97650316fab628b5bc759f"
+  },
+  "panel_ids_sha256": "1815b9f8de04e175bbd90d874217d141640482d59b9ecf0f6b363115b17dff1e",
+  "pca": {
+    "explained": [
+      0.137,
+      0.0735
+    ],
+    "fit_rows": 800,
+    "fit_sets": [
+      "clean_trained/clean",
+      "clean_trained/lined",
+      "spurious_trained/clean",
+      "spurious_trained/lined"
+    ]
+  },
+  "protocol": {
+    "encoders": {
+      "clean_trained": "I-JEPA adapted on clean CIFAR-10",
+      "official_frozen": "Official I-JEPA (frozen, reference)",
+      "spurious_trained": "I-JEPA adapted on spurious CIFAR-10"
+    },
+    "lined_panel_colors": "balanced within class, independent of class, seed 2026",
+    "neighbours": "k=10, cosine, self excluded",
+    "panels": [
+      "clean",
+      "lined"
+    ],
+    "preprocessing": "PIL 32 px -> Resize((224, 224)) bilinear -> ToTensor -> Normalize(ImageNet mean/std)",
+    "probes": "logistic L2 0.001, standardized, fit/eval halves stratified by class x colour (seed 0)",
+    "projection": "one PCA (covariance eigenvectors) fitted on clean and lined features of both adapted encoders; reference projected, not fitted",
+    "readout": "EMA target encoder, mean of last-layer patch tokens (224 px)"
+  },
+  "recipe": {
+    "batch_size": 32,
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "dataset": "spur_cifar10",
+    "dataset_config": {
+      "eval_split": "val",
+      "eval_spurious_correlation": 0.1,
+      "image_size": 32,
+      "line_width": 2,
+      "mean": null,
+      "spurious_seed": 0,
+      "ssl_crop_min": 0.2,
+      "std": null,
+      "train_split": "ds_train",
+      "train_spurious_correlation": 0.95,
+      "val_fraction": 0.1
+    },
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "evaluated_encoder": "EMA target encoder at the final step",
+    "generators": {
+      "crops": "seed + 1",
+      "loader": "seed",
+      "masks": "seed"
+    },
+    "gradient_checkpointing": true,
+    "image_size": 224,
+    "init_fingerprint": "a7a9b10382c83929975b085bc608b1bba843d0d53dae9c7b5dd764be6cfac094",
+    "loss": "plain I-JEPA smooth-L1 (cospro.methods.cross_context.cross_context_loss, alpha 0)",
+    "lr": 1e-05,
+    "masks": "official I-JEPA collator (cospro.methods.cross_context.jepa_masks)",
+    "model": "ijepa_vith14_in1k",
+    "normalization": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "precision": "float16 autocast + GradScaler on CUDA",
+    "predictor_lr": 0.0001,
+    "seed": 0,
+    "steps": 20,
+    "train_ids_sha256": "197a0720e44d42224770fc024b9115bba4d749f9c7c9c7e407e970b71e743be6",
+    "train_images": 45000,
+    "train_split": "train",
+    "trainable_blocks": 12,
+    "warmup_steps": 2,
+    "weight_decay": 0.05
+  },
+  "recipe_sha256": "ef64003c978e6575624e3424d28fe7e8446e4ed7f361413beedc35aa69451fe5",
+  "runs": {
+    "clean": {
+      "arm": "ijepa_vith14_in1k_cifar_clean",
+      "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_clean/job25940397/continued.pt",
+      "checkpoint_sha256": "5ce4f366b83c933e5a2d0117bfa932d66f6c50eb5bca951e7eeb823d22bb70b2",
+      "color_equals_class": 0.0,
+      "line_in_model_input": 1.0,
+      "run_json": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_clean/job25940397/run.json",
+      "run_json_sha256": "49188649c173d0c0cdfb8e55c3d90ab3f2d21389a1601c0f078a32d5c3c6e1c7",
+      "sequence_sha256": {
+        "masks": "bf7176ba566cbd6cc10c84b41e92aa62f3951745343c37f83b249fffb5034c4d",
+        "order": "b327e69333c2c75027e27a4a270cb2855b2894df5c7522e605599344794b83eb",
+        "views": "e89bf5656317cb059344ebf370ad5c7593a6f5c090e8dcc8ec8b3b210e813f32"
+      },
+      "signal_check": {
+        "differs_without_line_rows": 0,
+        "images": 640,
+        "input_differs_from_clean": 0,
+        "line_rows_without_difference": 0,
+        "steps": 20
+      },
+      "slurm_job_id": "25940397",
+      "steps": 20
+    },
+    "spurious": {
+      "arm": "ijepa_vith14_in1k_cifar_spurious",
+      "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/continued.pt",
+      "checkpoint_sha256": "e067f8aae31b2eda2fa5c5c946ae73ca725ce57f275894cc4f9ad7e4e525037c",
+      "color_equals_class": 0.9505,
+      "line_in_model_input": 1.0,
+      "run_json": "outputs/seeds/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/run.json",
+      "run_json_sha256": "ffbe867fdafa7053ad996612ce3404be0c6ada28972f9305ea7454c9e7c8258c",
+      "sequence_sha256": {
+        "masks": "bf7176ba566cbd6cc10c84b41e92aa62f3951745343c37f83b249fffb5034c4d",
+        "order": "b327e69333c2c75027e27a4a270cb2855b2894df5c7522e605599344794b83eb",
+        "views": "e89bf5656317cb059344ebf370ad5c7593a6f5c090e8dcc8ec8b3b210e813f32"
+      },
+      "signal_check": {
+        "differs_without_line_rows": 0,
+        "images": 640,
+        "input_differs_from_clean": 640,
+        "line_rows_without_difference": 0,
+        "steps": 20
+      },
+      "slurm_job_id": "25940398",
+      "steps": 20
+    }
+  },
+  "schema": "ijepa-cifar-line-compare-v1",
+  "seconds": 240.0,
+  "seed": 0,
+  "slurm_job_id": "25940399",
+  "status": "complete",
+  "verification": [
+    {
+      "check": "same recipe (init, seed, split, optimizer, steps, crops, masks)",
+      "passed": true
+    },
+    {
+      "check": "same data order over every step",
+      "passed": true
+    },
+    {
+      "check": "same crops and flips over every step",
+      "passed": true
+    },
+    {
+      "check": "same I-JEPA masks over every step",
+      "passed": true
+    },
+    {
+      "check": "same final step",
+      "passed": true
+    },
+    {
+      "check": "clean arm saw no line in its inputs",
+      "passed": true
+    },
+    {
+      "check": "spurious arm inputs contained the line",
+      "passed": true
+    },
+    {
+      "check": "different checkpoints",
+      "passed": true
+    },
+    {
+      "check": "training split IDs rebuilt identically",
+      "passed": true
+    },
+    {
+      "check": "evaluation images disjoint from training images",
+      "passed": true
+    },
+    {
+      "check": "official initialization fingerprint matches both runs",
+      "passed": true
+    },
+    {
+      "check": "features aligned with panel IDs, labels, colours and checkpoints",
+      "passed": true
+    }
+  ],
+  "written_at": "2026-12-14T13:49:12Z"
+}

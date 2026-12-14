@@ -1,0 +1,235 @@
+{
+  "arm": "ijepa_vith14_in1k_cifar_spurious",
+  "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/continued.pt",
+  "checkpoint_record": {
+    "bytes": 989418426,
+    "kind": "continued_parameters",
+    "path": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_cifar_line_pair_smoke/seed_00/ijepa_vith14_in1k_cifar_spurious/job25940398/continued.pt",
+    "retention": "retained",
+    "sha256": "e067f8aae31b2eda2fa5c5c946ae73ca725ce57f275894cc4f9ad7e4e525037c",
+    "stage": "final",
+    "steps": 20,
+    "verified_at": "2026-12-14T13:44:26Z"
+  },
+  "checkpoint_selection": "fixed final step",
+  "config": {
+    "attempt_id": "job25940398",
+    "batch_size": 32,
+    "ckpt": "",
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "data_folder": "/home/xar68reb/Datasets",
+    "device": "cuda",
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "gradient_checkpointing": true,
+    "log_every": 5,
+    "lr": 1e-05,
+    "model": "ijepa_vith14_in1k",
+    "num_workers": 4,
+    "overlay": "spurious",
+    "predictor_lr": 0.0001,
+    "receipt_steps": 3,
+    "save_checkpoint": true,
+    "seed": 0,
+    "signal_check_steps": 20,
+    "steps": 20,
+    "study": "ijepa_cifar_line_pair_smoke",
+    "trainable_blocks": 12,
+    "use_wandb": false,
+    "wandb_name": "CoSpRo",
+    "warmup_steps": 2,
+    "weight_decay": 0.05
+  },
+  "epochs_started": 1,
+  "gpu_peak_memory_gb": 21.133,
+  "labels_used_in_training": false,
+  "line_in_model_input": {
+    "images": 640,
+    "line_rows_in_crop": 640,
+    "share": 1.0
+  },
+  "overlay": {
+    "color_counts": [
+      4510,
+      4513,
+      4522,
+      4460,
+      4551,
+      4445,
+      4492,
+      4521,
+      4453,
+      4533
+    ],
+    "color_equals_class": 0.9505,
+    "colors_sha256": "cedec8dedd2f468a5dfb19dd8bd424f88437c025996a47466b461b45dfd70910",
+    "line_rows": [
+      15,
+      16
+    ],
+    "overlay": "spurious"
+  },
+  "receipts": [
+    {
+      "input_checksum": -370616.976,
+      "masks_sha256": "13aa1d83f053fa83",
+      "positions": [
+        14933,
+        29342,
+        24029,
+        44052,
+        13471,
+        37873,
+        26143,
+        22358
+      ],
+      "positions_sha256": "d56e81e5b482d7b7",
+      "step": 0,
+      "views_sha256": "e89dc41f18c8154e"
+    },
+    {
+      "input_checksum": -436029.344,
+      "masks_sha256": "a0336155a16b711d",
+      "positions": [
+        39795,
+        22011,
+        14940,
+        1244,
+        30455,
+        31469,
+        41094,
+        5520
+      ],
+      "positions_sha256": "f806fa9fb72610a2",
+      "step": 1,
+      "views_sha256": "5420a607ceac654c"
+    },
+    {
+      "input_checksum": 304914.118,
+      "masks_sha256": "d97efaec235ad584",
+      "positions": [
+        32402,
+        17757,
+        170,
+        15940,
+        28929,
+        20897,
+        31950,
+        32043
+      ],
+      "positions_sha256": "b820f6be9edfc0ed",
+      "step": 2,
+      "views_sha256": "e7ceacd2ae540e5a"
+    }
+  ],
+  "recipe": {
+    "batch_size": 32,
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "dataset": "spur_cifar10",
+    "dataset_config": {
+      "eval_split": "val",
+      "eval_spurious_correlation": 0.1,
+      "image_size": 32,
+      "line_width": 2,
+      "mean": null,
+      "spurious_seed": 0,
+      "ssl_crop_min": 0.2,
+      "std": null,
+      "train_split": "ds_train",
+      "train_spurious_correlation": 0.95,
+      "val_fraction": 0.1
+    },
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "evaluated_encoder": "EMA target encoder at the final step",
+    "generators": {
+      "crops": "seed + 1",
+      "loader": "seed",
+      "masks": "seed"
+    },
+    "gradient_checkpointing": true,
+    "image_size": 224,
+    "init_fingerprint": "a7a9b10382c83929975b085bc608b1bba843d0d53dae9c7b5dd764be6cfac094",
+    "loss": "plain I-JEPA smooth-L1 (cospro.methods.cross_context.cross_context_loss, alpha 0)",
+    "lr": 1e-05,
+    "masks": "official I-JEPA collator (cospro.methods.cross_context.jepa_masks)",
+    "model": "ijepa_vith14_in1k",
+    "normalization": {
+      "mean": [
+        0.485,
+        0.456,
+        0.406
+      ],
+      "std": [
+        0.229,
+        0.224,
+        0.225
+      ]
+    },
+    "precision": "float16 autocast + GradScaler on CUDA",
+    "predictor_lr": 0.0001,
+    "seed": 0,
+    "steps": 20,
+    "train_ids_sha256": "197a0720e44d42224770fc024b9115bba4d749f9c7c9c7e407e970b71e743be6",
+    "train_images": 45000,
+    "train_split": "train",
+    "trainable_blocks": 12,
+    "warmup_steps": 2,
+    "weight_decay": 0.05
+  },
+  "recipe_sha256": "ef64003c978e6575624e3424d28fe7e8446e4ed7f361413beedc35aa69451fe5",
+  "schema": "ijepa-cifar-line-train-v1",
+  "seconds": 58.0,
+  "sequence_sha256": {
+    "masks": "bf7176ba566cbd6cc10c84b41e92aa62f3951745343c37f83b249fffb5034c4d",
+    "order": "b327e69333c2c75027e27a4a270cb2855b2894df5c7522e605599344794b83eb",
+    "views": "e89bf5656317cb059344ebf370ad5c7593a6f5c090e8dcc8ec8b3b210e813f32"
+  },
+  "signal_check": {
+    "differs_without_line_rows": 0,
+    "images": 640,
+    "input_differs_from_clean": 640,
+    "line_rows_without_difference": 0,
+    "steps": 20
+  },
+  "slurm_job_id": "25940398",
+  "status": "complete",
+  "steps": 20,
+  "trace": [
+    {
+      "epoch": 1,
+      "loss": 0.15185,
+      "step": 5
+    },
+    {
+      "epoch": 1,
+      "loss": 0.14666,
+      "step": 10
+    },
+    {
+      "epoch": 1,
+      "loss": 0.14251,
+      "step": 15
+    },
+    {
+      "epoch": 1,
+      "loss": 0.13836,
+      "step": 20
+    }
+  ],
+  "trainable_parameters": 258411264,
+  "training_batch_fields": [
+    "image_uint8",
+    "position"
+  ]
+}
