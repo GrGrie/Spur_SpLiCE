@@ -2,6 +2,7 @@
 
     python -m cospro.cli.ijepa_cifar_line_train --overlay clean    --data_folder ~/Datasets --use_wandb
     python -m cospro.cli.ijepa_cifar_line_train --overlay spurious --data_folder ~/Datasets --use_wandb
+    python -m cospro.cli.ijepa_cifar_line_train --overlay random   --data_folder ~/Datasets --use_wandb
 
 Both arms start from the official I-JEPA ViT-H/14 IN-1k checkpoint and continue it with the plain recipe of
 ``cospro.cli.ijepa_cross_context --arm plain`` (last 12 context-encoder blocks and the predictor train with
@@ -11,7 +12,9 @@ AdamW, the target encoder follows by EMA 0.996 -> 1, the official I-JEPA mask co
 
 ``--overlay spurious`` draws the Spur-CIFAR10 line on each image before the crop: a 2-pixel horizontal
 line in the middle row whose colour is the class colour on 95 % of the images (``spurious_seed`` 0).
-``--overlay clean`` reads the same CIFAR-10 pixels without the line. With the same ``--seed`` the two arms
+``--overlay clean`` reads the same CIFAR-10 pixels without the line. ``--overlay random`` draws the same line
+in a colour drawn per image independently of the class: the control that separates learning the
+colour-class correlation from seeing lines at all. With the same ``--seed`` the arms
 see the same images in the same order with the same crops, flips and masks
 (``cospro.methods.cifar_line_pair``); run.json holds digests of the whole order, crop and mask sequence,
 and ``cospro.cli.ijepa_cifar_line_compare`` refuses a pair whose recipe or digests differ.

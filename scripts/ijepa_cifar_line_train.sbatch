@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
 # One arm of the matched clean/spurious I-JEPA pair on CIFAR-10 (cospro.cli.ijepa_cifar_line_train):
 # continued self-supervised I-JEPA from the official ViT-H/14 IN-1k checkpoint on the 45k Spur-CIFAR10 train
-# images, clean (OVERLAY=clean) or with the Spur-CIFAR10 line (OVERLAY=spurious). Same seed = same order,
+# images, clean (OVERLAY=clean), with the Spur-CIFAR10 line (OVERLAY=spurious) or with the line in a colour
+# independent of the class (OVERLAY=random). Same seed = same order,
 # crops, flips and masks. Usually submitted by scripts/submit_ijepa_cifar_line_pair.sh.
 #
 #   OVERLAY=clean    sbatch scripts/ijepa_cifar_line_train.sbatch
 #   OVERLAY=spurious sbatch scripts/ijepa_cifar_line_train.sbatch
+#   OVERLAY=random   sbatch scripts/ijepa_cifar_line_train.sbatch
 #   OVERLAY=clean MODE=smoke sbatch --time=00:45:00 scripts/ijepa_cifar_line_train.sbatch   # 20 steps
 #
-# Variables: OVERLAY (clean|spurious), MODE (full: 3000 steps with W&B; smoke: 20 steps into the
+# Variables: OVERLAY (clean|spurious|random), MODE (full: 3000 steps with W&B; smoke: 20 steps into the
 # ijepa_cifar_line_pair_smoke study, no W&B), SEED. Further options go to the Python entry point.
 # The job fails rather than run on CPU.
 
@@ -29,12 +31,12 @@ source scripts/load_splice_cluster_env.sh
 source scripts/announce_results.sh
 
 MODEL="${MODEL:-ijepa_vith14_in1k}"
-OVERLAY="${OVERLAY:?set OVERLAY to clean or spurious}"
+OVERLAY="${OVERLAY:?set OVERLAY to clean, spurious or random}"
 MODE="${MODE:-full}"
 SEED="${SEED:-0}"
 ATTEMPT_ID="job${SLURM_JOB_ID:-local}"
 SEED_DIR="seed_$(printf '%02d' "${SEED}")"
-case "${OVERLAY}" in clean|spurious) ;; *) echo "ERROR: OVERLAY must be clean or spurious, got '${OVERLAY}'" >&2; exit 2 ;; esac
+case "${OVERLAY}" in clean|spurious|random) ;; *) echo "ERROR: OVERLAY must be clean, spurious or random, got '${OVERLAY}'" >&2; exit 2 ;; esac
 
 EXTRA=()
 case "${MODE}" in

@@ -76,3 +76,22 @@ level. Experiment 5 decides the direction:
 - **Correlated pretraining is clearly worse:** the objective absorbs the correlation. Run the oracles
   (experiment 6), keep only fixes whose oracle beats plain continued pretraining, and judge them with the
   border-contrast readout as well as the mean.
+
+## Running experiments 1 to 3
+
+From the repository root on the cluster, after `git pull`:
+
+```bash
+# 1 and 2: evaluates the existing pair now, trains the random-colour arm, then evaluates all three arms
+CLEAN_RUN=outputs/seeds/ijepa_cifar_line_pair/seed_00/ijepa_vith14_in1k_cifar_clean/job25951783/run.json \
+SPURIOUS_RUN=outputs/seeds/ijepa_cifar_line_pair/seed_00/ijepa_vith14_in1k_cifar_spurious/job25951784/run.json \
+bash scripts/submit_ijepa_cifar_line_random.sh
+
+# 3: every seed-0 Waterbirds continued-pretraining run plus the official encoder
+sbatch scripts/ijepa_waterbirds_sensitivity.sbatch
+```
+
+Entry points: `cospro.cli.ijepa_cifar_line_eval` (heads and panel metrics), `cospro.cli.ijepa_cifar_line_train
+--overlay random` and `cospro.cli.ijepa_waterbirds_sensitivity`. Figures on the PC:
+`cospro.cli.ijepa_cifar_line_figures --compare_dir <eval report> --features <local features.pt>` (t-SNE,
+line shift and WGA bars) and `cospro.cli.ijepa_waterbirds_sensitivity_figures --report_dir <report>`.

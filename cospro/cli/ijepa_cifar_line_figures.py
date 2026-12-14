@@ -1,17 +1,19 @@
-"""Readable figures for the clean-versus-spurious I-JEPA comparison (``cospro.cli.ijepa_cifar_line_compare``).
+"""Readable figures for the I-JEPA CIFAR line arms (``ijepa_cifar_line_compare`` or ``ijepa_cifar_line_eval``).
 
     python -m cospro.cli.ijepa_cifar_line_figures \\
         --compare_dir outputs/reports/ijepa_cifar_line_pair/seed_00/job25951785 \\
         --features <local copy of the compare run's features.pt>
 
-Runs on the local PC (plotting only). It reads the features the compare run saved and its ``results.json``
-and writes into ``<compare_dir>/figures/``:
+Runs on the local PC (plotting only). It reads the panel features the run saved and its ``results.json``
+(every trained arm it holds: clean, random and spurious) and writes into ``<compare_dir>/figures/``:
 
 ``feature_space_tsne.png``  one t-SNE map per encoder of the same held-out test images with a line in a
                             class-independent colour: top row coloured by class, bottom row by line colour.
                             Each panel carries the matching 10-nearest-neighbour rate from ``results.json``.
 ``line_shift.png``          per image, the cosine similarity between its features without and with the line,
                             for both encoders (1 = the line leaves the features unchanged).
+``wga.png``                 (eval runs only) worst-group accuracy of the biased and balanced heads, and the
+                            biased head's accuracy on aligned and misaligned test images, per encoder.
 ``figures.json``            parameters, input digests and the per-encoder numbers shown in the figures.
 
 t-SNE runs separately per encoder on L2-normalized features reduced to 50 PCA components, so the two maps
@@ -38,10 +40,15 @@ from sklearn.manifold import TSNE  # noqa: E402
 
 from cospro.data.spur_cifar10 import CIFAR10_CLASSES, LINE_COLORS  # noqa: E402
 
-ARMS = {"clean_trained": "Trained on CIFAR-10", "spurious_trained": "Trained on Spur-CIFAR10"}
-ARM_COLORS = {"clean_trained": "#2a78d6", "spurious_trained": "#eb6834"}
+ARM_LABELS = {"clean_trained": "Trained on CIFAR-10",
+              "random_trained": "Trained on CIFAR-10 + random-colour lines",
+              "spurious_trained": "Trained on Spur-CIFAR10",
+              "official_frozen": "Official I-JEPA (frozen)"}
+ARM_COLORS = {"clean_trained": "#2a78d6", "random_trained": "#1baf7a", "spurious_trained": "#eb6834",
+              "official_frozen": "#8a8f98"}
+TRAINED = ("clean_trained", "random_trained", "spurious_trained")
 LINE_COLOR_NAMES = ["red", "green", "yellow", "blue", "orange", "purple", "cyan", "magenta", "lime", "pink"]
-SCHEMA = "ijepa_cifar_line_figures/v1"
+SCHEMA = "ijepa_cifar_line_figures/v2"
 TEXT = "#333333"
 MUTED = "#666666"
 
@@ -90,8 +97,9 @@ def tsne_figure(path: Path, maps: dict, labels: np.ndarray, colors: np.ndarray, 
     class_palette = plt.get_cmap("tab10").colors
     line_palette = np.asarray(LINE_COLORS) / 255.0
     halo = [path_effects.withStroke(linewidth=3, foreground="white")]
-    figure, axes = plt.subplots(2, 2, figsize=(11, 10.5))
-    for column, name in enumerate(ARMS):
+    arms = list(maps)
+    figure, axes = plt.subplots(2, len(arms), figsize=(5.5 * len(arms), 10.5), squeeze=False)
+    for column, name in enumerate(arms):
         xy = maps[name]
         top, bottom = axes[0, column], axes[1, column]
         top.scatter(xy[:, 0], xy[:, 1], s=2.5, c=np.asarray(class_palette)[labels], linewidths=0, rasterized=True)
@@ -101,8 +109,8 @@ def tsne_figure(path: Path, maps: dict, labels: np.ndarray, colors: np.ndarray, 
                      weight="bold", path_effects=halo)
         bottom.scatter(xy[:, 0], xy[:, 1], s=2.5, c=line_palette[colors], linewidths=0.1, edgecolors="#00000040",
                        rasterized=True)
-        top.set_title(f"{ARMS[name]}\ncoloured by class", fontsize=11, color=TEXT)
-        bottom.set_title(f"{ARMS[name]}\ncoloured by line colour", fontsize=11, color=TEXT)
+        top.set_title(f"{ARM_LABELS[name]}\ncoloured by class", fontsize=11, color=TEXT)
+        bottom.set_title(f"{ARM_LABELS[name]}\ncoloured by line colour", fontsize=11, color=TEXT)
         top.set_xlabel(f"{numbers[name]['class']:.0%} of each image's 10 nearest neighbours share its class",
                        fontsize=9.5, color=MUTED)
         bottom.set_xlabel(f"{numbers[name]['line_color']:.0%} of each image's 10 nearest neighbours share its "
@@ -130,7 +138,7 @@ def shift_figure(path: Path, cosines: dict) -> None:
     for name, values in cosines.items():
         axis.hist(values, bins=bins, color=ARM_COLORS[name], alpha=0.18)
         axis.hist(values, bins=bins, color=ARM_COLORS[name], histtype="step", linewidth=1.8,
-                  label=f"{ARMS[name]} (average {values.mean():.2f})")
+                  label=f"{ARM_LABELS[name]} (average {values.mean():.2f})")
         axis.axvline(values.mean(), color=ARM_COLORS[name], linewidth=2)
     axis.set_xlabel("cosine similarity between the features of the same image without and with the line",
                     fontsize=10, color=TEXT)
@@ -154,6 +162,49 @@ def shift_figure(path: Path, cosines: dict) -> None:
     plt.close(figure)
 
 
+def wga_figure(path: Path, heads: dict) -> None:
+    names = [name for name in (*TRAINED, "official_frozen") if name in heads]
+    short = {"clean_trained": "CIFAR-10", "random_trained": "CIFAR-10 +\nrandom-colour lines",
+             "spurious_trained": "Spur-CIFAR10", "official_frozen": "none\n(official I-JEPA)"}
+    ticks = [short[name] for name in names]
+    x = np.arange(len(names))
+    figure, (left, right) = plt.subplots(1, 2, figsize=(14, 5.2))
+    panels = [
+        (left, "Worst-group accuracy (lowest of the 100 class \u00d7 line-colour groups)",
+         [("biased", "worst_group_accuracy", "head trained on Spur-CIFAR10 (95 % aligned)", 1.0),
+          ("balanced", "worst_group_accuracy", "head trained on group-balanced data", 0.45)]),
+        (right, "Head trained on Spur-CIFAR10: does it follow the line colour?",
+         [("biased", "aligned_accuracy", "test images whose line has the class colour", 1.0),
+          ("biased", "misaligned_accuracy", "test images whose line has another colour", 0.45)]),
+    ]
+    width = 0.38
+    for axis, title, bars in panels:
+        for offset, (head, key, label, alpha) in zip((-width / 2, width / 2), bars):
+            values = [heads[name][head][key] for name in names]
+            rects = axis.bar(x + offset, values, width=width - 0.04, color=[ARM_COLORS[n] for n in names], alpha=alpha,
+                             edgecolor=[ARM_COLORS[n] for n in names], linewidth=1.2, label=label)
+            for rect, value in zip(rects, values):
+                axis.text(rect.get_x() + rect.get_width() / 2, value + 1, f"{value:.0f}", ha="center", va="bottom",
+                          fontsize=8.5, color=TEXT)
+        axis.set_xticks(x, ticks, fontsize=9)
+        axis.set_xlabel("I-JEPA continued on", fontsize=9.5, color=TEXT)
+        axis.set_ylim(0, 108)
+        axis.set_ylabel("accuracy on test images (%)", fontsize=9.5, color=TEXT)
+        axis.set_title(title, fontsize=10.5, color=TEXT)
+        axis.grid(axis="y", color="#ececec")
+        axis.set_axisbelow(True)
+        for side in ("top", "right"):
+            axis.spines[side].set_visible(False)
+        legend = axis.legend(frameon=False, fontsize=9, loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=1)
+        for handle in legend.legend_handles:
+            handle.set_color("#888888")
+    figure.text(0.5, -0.03, "Solid bars: first legend entry; light bars: second. Linear heads on frozen features "
+                "(mean of patch tokens).", ha="center", fontsize=8.5, color=MUTED)
+    figure.tight_layout()
+    figure.savefig(path, dpi=150, bbox_inches="tight")
+    plt.close(figure)
+
+
 def main(argv: list[str] | None = None) -> Path:
     args = parse_args(argv)
     started = time.time()
@@ -169,8 +220,9 @@ def main(argv: list[str] | None = None) -> Path:
     out_dir = args.out_dir or args.compare_dir / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
 
+    arms = [name for name in TRAINED if name in payload["features"] and name in results["metrics"]]
     maps, cosines, numbers = {}, {}, {}
-    for name in ARMS:
+    for name in arms:
         clean = normalized(payload["features"][name]["clean"])
         lined = normalized(payload["features"][name]["lined"])
         cosines[name] = (clean * lined).sum(axis=1)
@@ -182,12 +234,16 @@ def main(argv: list[str] | None = None) -> Path:
 
     tsne_figure(out_dir / "feature_space_tsne.png", maps, labels, colors, numbers)
     shift_figure(out_dir / "line_shift.png", cosines)
+    files = ["feature_space_tsne.png", "line_shift.png"]
+    if "heads" in results:
+        wga_figure(out_dir / "wga.png", results["heads"])
+        files.append("wga.png")
     record = {
         "schema": SCHEMA, "status": "complete", "compare_dir": str(args.compare_dir).replace("\\", "/"),
         "compare_attempt": results["attempt_id"], "features_sha256": features_sha,
         "tsne": {"perplexity": args.perplexity, "pca_components": args.pca_components, "seed": args.seed,
                  "input": "lined panel, L2-normalized, PCA then t-SNE per encoder"},
-        "numbers": numbers, "files": ["feature_space_tsne.png", "line_shift.png"],
+        "arms": arms, "numbers": numbers, "files": files,
         "seconds": round(time.time() - started, 1),
     }
     (out_dir / "figures.json").write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")

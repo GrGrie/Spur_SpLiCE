@@ -3,8 +3,11 @@
 The two arms read the same CIFAR-10 images of the Spur-CIFAR10 ``train`` split in the same order, with the
 same crops, flips and I-JEPA masks. The spurious arm draws the Spur-CIFAR10 line on each image (colour from
 the dataset's metadata: the class colour on 95 % of training images); the clean arm reads the same pixels
-without it. The overlay is fixed when the dataset is built (``numpy.random.RandomState(spurious_seed)``),
-so it draws nothing from the training generators.
+without it. The random arm draws the same line in a colour drawn uniformly per image from
+``numpy.random.RandomState(RANDOM_OVERLAY_SEED)``, without reading the class, so it sees lines as often as
+the spurious arm while the colour carries no class information. Every overlay is fixed before training
+(the spurious one by ``numpy.random.RandomState(spurious_seed)`` when the dataset is built), so it draws
+nothing from the training generators.
 
 Randomness of one run, one generator per purpose:
 
@@ -31,8 +34,10 @@ from torch.utils.data import Dataset
 from torchvision.transforms import InterpolationMode
 
 STUDY = "ijepa_cifar_line_pair"
-OVERLAYS = ("clean", "spurious")
+OVERLAYS = ("clean", "spurious", "random")
 CROP_SEED_OFFSET = 1
+#: Seed of the class-independent line colours of the random arm.
+RANDOM_OVERLAY_SEED = 2027
 #: Seed of the line colours of the evaluation panel and of the probe halves; fixed for every comparison.
 PANEL_COLOR_SEED = 2026
 PROBE_SPLIT_SEED = 0
@@ -71,12 +76,16 @@ def digest_json(payload: Any) -> str:
 
 
 def training_overlay(dataset, ids: np.ndarray, overlay: str) -> np.ndarray | None:
-    """Line colour per training image of the spurious arm (the dataset's metadata), None for the clean arm."""
+    """Line colour per training image: the dataset's metadata (spurious), uniform draws independent of the
+    class (random) or None (clean)."""
 
     if overlay == "clean":
         return None
     if overlay == "spurious":
         return dataset.metadata_array[torch.as_tensor(ids), 0].numpy().astype(np.int64)
+    if overlay == "random":
+        num_colors = len(dataset.line_colors)
+        return np.random.RandomState(RANDOM_OVERLAY_SEED).randint(0, num_colors, size=len(ids)).astype(np.int64)
     raise ValueError(f"overlay must be one of {OVERLAYS}; got {overlay!r}")
 
 
