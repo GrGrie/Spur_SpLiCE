@@ -32,6 +32,8 @@ from dataclasses import dataclass
 import torch
 
 from cospro.evaluation.jepa_diagnostics import block_masks, smooth_l1
+from cospro.methods.block_relative import MODES as BLOCK_AUX_MODES
+from cospro.methods.block_relative import block_relative_terms
 from cospro.methods.context_invariance import dilate, swap_regions
 from cospro.methods.object_aware import derangement
 
@@ -141,7 +143,8 @@ def apply_edit(images: torch.Tensor, plan: EditPlan, patch_size: int) -> torch.T
 
 def cross_context_loss(model, images: torch.Tensor, masks: dict[str, torch.Tensor], target_tokens: torch.Tensor,
                        original_tokens: torch.Tensor | None = None, plan: EditPlan | None = None,
-                       alpha: float = 0.0) -> tuple[torch.Tensor, dict[str, float]]:
+                       alpha: float = 0.0, block_aux: str = "none", block_aux_weight: float = 0.0
+                       ) -> tuple[torch.Tensor, dict[str, float]]:
     """The I-JEPA loss with the cross-context blend on the selected block of eligible images.
 
     ``images`` is the student input and ``target_tokens`` the EMA tokens of the same view. With
@@ -149,7 +152,15 @@ def cross_context_loss(model, images: torch.Tensor, masks: dict[str, torch.Tenso
     blend applies. The reduction is the mean over all target patches, as in ``ContinuedIJEPA.ijepa_loss``.
     Returns the loss and, for logging, the same-view loss over all targets and the cross-context loss
     and patch count over the positions the blend reached.
+
+    ``block_aux`` (``centered`` or ``uncentered``, ``cospro.methods.block_relative``) adds the
+    block-relative term computed from the same per-block predictions and targets, with the fixed weight
+    ``block_aux_weight``. The main loss is computed exactly as without it; at weight 0 the returned loss
+    is the main loss and the term is only logged.
     """
+
+    if block_aux not in BLOCK_AUX_MODES:
+        raise ValueError(f"block_aux must be one of {BLOCK_AUX_MODES}; got {block_aux!r}")
 
     device = images.device
     context = masks["context"].to(device)
@@ -160,10 +171,18 @@ def cross_context_loss(model, images: torch.Tensor, masks: dict[str, torch.Tenso
     cross_total = images.new_zeros((), dtype=torch.float32)
     count = images.new_zeros((), dtype=torch.float32)
     cross_count = images.new_zeros((), dtype=torch.float32)
+    aux_total = images.new_zeros((), dtype=torch.float32)
+    aux_count = images.new_zeros((), dtype=torch.float32)
+    aux_blocks = aux_skipped = 0
     for index, targets in enumerate(masks["targets"].to(device)):
         weights = targets.float()
         predicted = model.predictor(tokens, context, targets)
         per_patch = smooth_l1(predicted, target_tokens)
+        if block_aux != "none":
+            block_sum, block_count, used, skipped = block_relative_terms(predicted, target_tokens, targets, block_aux)
+            aux_total = aux_total + block_sum
+            aux_count = aux_count + block_count
+            aux_blocks, aux_skipped = aux_blocks + used, aux_skipped + skipped
         same_view = same_view + (per_patch * weights).sum().detach()
         if blend:
             rows = ((plan.selected == index) & plan.eligible).to(device)
@@ -179,6 +198,14 @@ def cross_context_loss(model, images: torch.Tensor, masks: dict[str, torch.Tenso
     logs = {"same_view_loss": float(same_view / count.clamp_min(1)),
             "cross_loss": float(cross_total / cross_count.clamp_min(1)) if float(cross_count) else 0.0,
             "cross_patches": float(cross_count)}
+    if block_aux != "none":
+        auxiliary = aux_total / aux_count.clamp_min(1)
+        logs.update({"main_loss": float(loss), "block_aux_raw": float(auxiliary),
+                     "block_aux_weighted": float(block_aux_weight * auxiliary), "block_aux_weight": block_aux_weight,
+                     "block_aux_patches": float(aux_count), "target_patches": float(count),
+                     "block_aux_blocks": float(aux_blocks), "block_aux_skipped_blocks": float(aux_skipped)})
+        if block_aux_weight > 0:
+            loss = loss + block_aux_weight * auxiliary
     return loss, logs
 
 
