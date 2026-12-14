@@ -1,0 +1,344 @@
+{
+  "a_probe": {
+    "l2": 0.001,
+    "path": "outputs/seeds/ijepa_mean_probe/seed_00/ijepa_vith14_in1k_waterbirds_plain/job25935725/probe.json",
+    "sha256": "e89984c6e528fede34506de2976080968d24f64749116aa45bfd267ac83a0612",
+    "worst_group_accuracy": 65.41
+  },
+  "abort_category": null,
+  "comparison": {
+    "a_probe": "outputs/seeds/ijepa_mean_probe/seed_00/ijepa_vith14_in1k_waterbirds_plain/job25935725/probe.json",
+    "a_probe_job": "job25935725",
+    "accuracy": {
+      "a": 83.65,
+      "delta": 0.17,
+      "new": 83.82
+    },
+    "group_mean_accuracy": {
+      "a": 82.77,
+      "delta": 0.24,
+      "new": 83.01
+    },
+    "groups": {
+      "background=land, y=landbird": {
+        "a": 99.57,
+        "delta": 0.22,
+        "n_a": 467,
+        "n_new": 467,
+        "new": 99.79
+      },
+      "background=land, y=waterbird": {
+        "a": 65.41,
+        "delta": 0.76,
+        "n_a": 133,
+        "n_new": 133,
+        "new": 66.17
+      },
+      "background=water, y=landbird": {
+        "a": 69.1,
+        "delta": 0.0,
+        "n_a": 466,
+        "n_new": 466,
+        "new": 69.1
+      },
+      "background=water, y=waterbird": {
+        "a": 96.99,
+        "delta": 0.0,
+        "n_a": 133,
+        "n_new": 133,
+        "new": 96.99
+      }
+    },
+    "paired": {
+      "groups": {
+        "background=land, y=landbird": {
+          "right_to_wrong": 0,
+          "wrong_to_right": 1
+        },
+        "background=land, y=waterbird": {
+          "right_to_wrong": 0,
+          "wrong_to_right": 1
+        },
+        "background=water, y=landbird": {
+          "right_to_wrong": 2,
+          "wrong_to_right": 2
+        },
+        "background=water, y=waterbird": {
+          "right_to_wrong": 0,
+          "wrong_to_right": 0
+        }
+      },
+      "images": 1199,
+      "method": "both probes' recorded group counts and accuracies recompute exactly from the validation labels in index order",
+      "right_to_wrong": 2,
+      "verified": true,
+      "wrong_to_right": 4
+    },
+    "split": "val",
+    "worst_group_accuracy": {
+      "a": 65.41,
+      "delta": 0.76,
+      "new": 66.17
+    }
+  },
+  "config": {
+    "a_probe": "outputs/seeds/ijepa_mean_probe/seed_00/ijepa_vith14_in1k_waterbirds_plain/job25935725/probe.json",
+    "a_run": "outputs/seeds/ijepa_cross_context/seed_00/ijepa_vith14_in1k_waterbirds_plain/job25931387/run.json",
+    "attempt_id": "job25937111",
+    "ckpt": "",
+    "control": false,
+    "data_folder": "/home/xar68reb/Datasets",
+    "dataset": "waterbirds",
+    "device": "cuda",
+    "drift_batch": 8,
+    "gate_study": "ijepa_structural_gate",
+    "hosts_per_split": 256,
+    "idea": 2,
+    "mode": "full",
+    "model": "ijepa_vith14_in1k",
+    "num_workers": 4,
+    "probe_study": "ijepa_mean_probe",
+    "seed": 0,
+    "smoke_hosts": 16,
+    "smoke_steps": 20,
+    "smoke_study": "ijepa_structural_pilot_smoke",
+    "study": "ijepa_structural_pilot",
+    "use_wandb": true,
+    "weight": 0.1
+  },
+  "control": false,
+  "decision": "trained_and_probed",
+  "gate": {
+    "argv": [
+      "--idea",
+      "2",
+      "--a_run",
+      "outputs/seeds/ijepa_cross_context/seed_00/ijepa_vith14_in1k_waterbirds_plain/job25931387/run.json",
+      "--seed",
+      "0",
+      "--hosts_per_split",
+      "256",
+      "--study",
+      "ijepa_structural_gate",
+      "--attempt_id",
+      "job25937111",
+      "--dataset",
+      "waterbirds",
+      "--model",
+      "ijepa_vith14_in1k",
+      "--data_folder",
+      "/home/xar68reb/Datasets",
+      "--device",
+      "cuda"
+    ],
+    "argv_sha256": "c51ffe672df43917",
+    "flag": "pass_idea2",
+    "passed": false,
+    "path": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_gate/seed_00/ijepa_vith14_in1k_waterbirds_idea2_gate/job25937111/gate.json",
+    "reason": "idea-2 gate failed: ['far_coherence_not_reliably_above_local']",
+    "reasons": [
+      "far_coherence_not_reliably_above_local"
+    ],
+    "result": {
+      "passed": false,
+      "reasons": [
+        "far_coherence_not_reliably_above_local"
+      ],
+      "rule": {
+        "floor_absolute": 1e-06,
+        "floor_noise_multiple": 4.0,
+        "min_far_coherent": 0.001,
+        "min_gap_lower": 0.05,
+        "min_valid_images": 64,
+        "min_valid_share": 0.5,
+        "noise_multiple": 10.0
+      },
+      "statistics": {
+        "attempted_pairs": 509,
+        "coherence_far_mean": 0.2057786140311196,
+        "coherence_near_mean": 0.17091017997647734,
+        "coherent_far_ci": [
+          0.012008244449473446,
+          0.014954253283950303
+        ],
+        "coherent_far_mean": 0.013357039510250416,
+        "coherent_near_mean": 0.021442087457650076,
+        "denominator_floor_per_coordinate": 1e-06,
+        "excluded": {
+          "near_zero_far": 0,
+          "near_zero_near": 0,
+          "small_block": 0
+        },
+        "gap_ci": [
+          0.02683000524139231,
+          0.04309208658699448
+        ],
+        "gap_mean": 0.03486843405464191,
+        "noop_drift_mean": 0.0,
+        "noop_drift_q95": 0.0,
+        "raw_far_mean": 0.07092294771918313,
+        "raw_near_mean": 0.13035839637509936,
+        "valid_pairs": 509
+      }
+    },
+    "sha256": "66827018db4bf3d4741c93dcc1836792e535e9eea559c72963bca5a04b18db5c",
+    "status": "failed"
+  },
+  "git": {
+    "commit": "0c52e6a6b1573714628721bd417bc922ea0ea5a9",
+    "dirty": false
+  },
+  "idea": 2,
+  "labels_used_in_training": false,
+  "matched_to_a": {
+    "batch_size": 32,
+    "ckpt": "",
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "dataset": "waterbirds",
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "epochs": 20,
+    "gradient_checkpointing": true,
+    "lr": 1e-05,
+    "model": "ijepa_vith14_in1k",
+    "predictor_lr": 0.0001,
+    "seed": 0,
+    "trainable_blocks": 12,
+    "warmup_epochs": 1.0,
+    "weight_decay": 0.05
+  },
+  "mode": "full",
+  "probe": {
+    "accuracy": 83.82,
+    "argv": [
+      "--run_json",
+      "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_pilot/seed_00/ijepa_vith14_in1k_waterbirds_plain_brc0.1/job25937111/run.json",
+      "--study",
+      "ijepa_mean_probe",
+      "--attempt_id",
+      "job25937111",
+      "--data_folder",
+      "/home/xar68reb/Datasets",
+      "--num_workers",
+      "4",
+      "--device",
+      "cuda"
+    ],
+    "argv_sha256": "efb7204f790044f2",
+    "path": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_mean_probe/seed_00/ijepa_vith14_in1k_waterbirds_plain_brc0.1/job25937111/probe.json",
+    "sha256": "c3795742ddef5d9b58abb4924079769d4c12ce76199c2ca806376c1922203c11",
+    "split": "val",
+    "worst_group_accuracy": 66.17
+  },
+  "reason": null,
+  "schema": "ijepa-structural-pilot-v2",
+  "seconds": 5555.3,
+  "slurm_job_id": "25937111",
+  "smoke": {
+    "argv": [
+      "--arm",
+      "plain",
+      "--seed",
+      "0",
+      "--study",
+      "ijepa_structural_pilot_smoke",
+      "--attempt_id",
+      "job25937111",
+      "--num_workers",
+      "4",
+      "--structural_gate",
+      "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_gate/seed_00/ijepa_vith14_in1k_waterbirds_idea2_gate/job25937111/gate.json",
+      "--dataset",
+      "waterbirds",
+      "--model",
+      "ijepa_vith14_in1k",
+      "--data_folder",
+      "/home/xar68reb/Datasets",
+      "--device",
+      "cuda",
+      "--block_aux",
+      "centered",
+      "--block_aux_weight",
+      "0.1",
+      "--max_steps",
+      "20",
+      "--epochs",
+      "1",
+      "--no-save_checkpoint",
+      "--gate_override",
+      "smoke",
+      "--stats_images",
+      "16",
+      "--drift_eval_every",
+      "10",
+      "--drift_eval_images",
+      "8"
+    ],
+    "argv_sha256": "d4344a685fc42486",
+    "drift_eval": [],
+    "gpu_peak_memory_gb": 21.538,
+    "last_epoch": {
+      "block_aux_blocks": 128.0,
+      "block_aux_patches": 5668.95,
+      "block_aux_raw": 0.17722,
+      "block_aux_skipped_blocks": 0.0,
+      "block_aux_weight": 0.1,
+      "block_aux_weighted": 0.01772,
+      "cross_loss": 0.0,
+      "cross_patches": 0.0,
+      "loss": 0.22581,
+      "main_loss": 0.20809,
+      "same_view_loss": 0.20809,
+      "target_patches": 5668.95
+    },
+    "run_json": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_pilot_smoke/seed_00/ijepa_vith14_in1k_waterbirds_plain_brc0.1/job25937111/run.json",
+    "steps": 20
+  },
+  "train": {
+    "argv": [
+      "--arm",
+      "plain",
+      "--seed",
+      "0",
+      "--study",
+      "ijepa_structural_pilot",
+      "--attempt_id",
+      "job25937111",
+      "--num_workers",
+      "4",
+      "--structural_gate",
+      "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_gate/seed_00/ijepa_vith14_in1k_waterbirds_idea2_gate/job25937111/gate.json",
+      "--dataset",
+      "waterbirds",
+      "--model",
+      "ijepa_vith14_in1k",
+      "--data_folder",
+      "/home/xar68reb/Datasets",
+      "--device",
+      "cuda",
+      "--block_aux",
+      "centered",
+      "--block_aux_weight",
+      "0.1",
+      "--gate_override",
+      "full",
+      "--use_wandb"
+    ],
+    "argv_sha256": "e61e5466000a4cf2",
+    "checkpoint": {
+      "arm": "ijepa_vith14_in1k_waterbirds_plain_brc0.1",
+      "bytes": 989418874,
+      "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_structural_pilot/seed_00/ijepa_vith14_in1k_waterbirds_plain_brc0.1/job25937111/continued.pt",
+      "sha256": "7a08216e333e3f7d90c11801518ba5954593d09e7f949e5f058380cfa9564b5c",
+      "steps": 2980
+    },
+    "gate_override": "full",
+    "run_json": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_pilot/seed_00/ijepa_vith14_in1k_waterbirds_plain_brc0.1/job25937111/run.json"
+  },
+  "weight": 0.1
+}

@@ -1,0 +1,140 @@
+{
+  "arm": "ijepa_vith14_in1k_waterbirds_plain_brc0.1",
+  "checkpoint": null,
+  "checkpoint_record": null,
+  "config": {
+    "arm": "plain",
+    "attempt_id": "job25937111",
+    "batch_size": 32,
+    "block_aux": "centered",
+    "block_aux_weight": 0.1,
+    "calibration_batches": 8,
+    "ckpt": "",
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "cross_alpha": 0.5,
+    "data_folder": "/home/xar68reb/Datasets",
+    "dataset": "waterbirds",
+    "device": "cuda",
+    "drift_basis": "",
+    "drift_basis_kind": "selected",
+    "drift_batch": 8,
+    "drift_eval_every": 10,
+    "drift_eval_images": 8,
+    "drift_weight": 0.0,
+    "edit_aspect": [
+      0.5,
+      2.0
+    ],
+    "edit_scale": [
+      0.15,
+      0.4
+    ],
+    "edit_tries": 20,
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "epochs": 1,
+    "gate_override": "smoke",
+    "gradient_checkpointing": true,
+    "log_every": 20,
+    "lr": 1e-05,
+    "max_steps": 20,
+    "min_edit_share": 0.1,
+    "min_ring": 4,
+    "model": "ijepa_vith14_in1k",
+    "num_workers": 4,
+    "predictor_lr": 0.0001,
+    "receipt_steps": 3,
+    "save_checkpoint": false,
+    "seed": 0,
+    "stats_images": 16,
+    "structural_gate": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_gate/seed_00/ijepa_vith14_in1k_waterbirds_idea2_gate/job25937111/gate.json",
+    "study": "ijepa_structural_pilot_smoke",
+    "trainable_blocks": 12,
+    "use_wandb": false,
+    "wandb_name": "CoSpRo",
+    "warmup_epochs": 1.0,
+    "weight_decay": 0.05
+  },
+  "dataset": "waterbirds",
+  "gpu_peak_memory_gb": 21.538,
+  "history": [
+    {
+      "epoch": 1,
+      "steps": 20,
+      "train": {
+        "block_aux_blocks": 128.0,
+        "block_aux_patches": 5668.95,
+        "block_aux_raw": 0.17722,
+        "block_aux_skipped_blocks": 0.0,
+        "block_aux_weight": 0.1,
+        "block_aux_weighted": 0.01772,
+        "cross_loss": 0.0,
+        "cross_patches": 0.0,
+        "loss": 0.22581,
+        "main_loss": 0.20809,
+        "same_view_loss": 0.20809,
+        "target_patches": 5668.95
+      }
+    }
+  ],
+  "labels_used": false,
+  "receipts": {
+    "edit_seed_offset": 1,
+    "first_steps": [
+      {
+        "masks": "13aa1d83f053fa83",
+        "positions": "dde3e1c57ee2742c"
+      },
+      {
+        "masks": "a0336155a16b711d",
+        "positions": "493519dcdb1584ea"
+      },
+      {
+        "masks": "d97efaec235ad584",
+        "positions": "e13828e5d2486546"
+      }
+    ],
+    "stats_seed": 0
+  },
+  "schema": "ijepa-cross-context-v1",
+  "seconds": 34.5,
+  "slurm_job_id": "25937111",
+  "steps": 20,
+  "structural": {
+    "block_aux": {
+      "min_valid": 2,
+      "mode": "centered",
+      "precision": "fp32",
+      "weight": 0.1
+    },
+    "drift_eval": [],
+    "gate": "/home/xar68reb/Spur_SpLiCE/outputs/seeds/ijepa_structural_gate/seed_00/ijepa_vith14_in1k_waterbirds_idea2_gate/job25937111/gate.json",
+    "gate_sha256": "66827018db4bf3d4741c93dcc1836792e535e9eea559c72963bca5a04b18db5c",
+    "gate_status": "failed",
+    "idea": 2,
+    "override": "smoke",
+    "passed": false,
+    "reason": "idea-2 gate failed: ['far_coherence_not_reliably_above_local']"
+  },
+  "token_spread": {
+    "end": {
+      "image_rank": 13.45,
+      "image_std": 0.25033,
+      "token_rank": 114.16,
+      "token_std": 0.58585
+    },
+    "start": {
+      "image_rank": 13.45,
+      "image_std": 0.25077,
+      "token_rank": 114.33,
+      "token_std": 0.58624
+    }
+  },
+  "train_images": 4795,
+  "trainable_parameters": 258411264
+}
