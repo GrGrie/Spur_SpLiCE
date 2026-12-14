@@ -124,7 +124,7 @@ def tsne_figure(path: Path, maps: dict, labels: np.ndarray, colors: np.ndarray, 
 
 
 def shift_figure(path: Path, cosines: dict) -> None:
-    figure, axis = plt.subplots(figsize=(8, 4.4))
+    figure, axis = plt.subplots(figsize=(9, 5))
     low = min(float(np.quantile(values, 0.002)) for values in cosines.values())
     bins = np.linspace(low, 1.0, 80)
     for name, values in cosines.items():
@@ -132,11 +132,19 @@ def shift_figure(path: Path, cosines: dict) -> None:
         axis.hist(values, bins=bins, color=ARM_COLORS[name], histtype="step", linewidth=1.8,
                   label=f"{ARMS[name]} (average {values.mean():.2f})")
         axis.axvline(values.mean(), color=ARM_COLORS[name], linewidth=2)
-    axis.set_xlabel("similarity of an image's features with and without the line (1 = line changes nothing)",
-                    fontsize=9.5, color=TEXT)
-    axis.set_ylabel("number of test images", fontsize=9.5, color=TEXT)
-    axis.set_title("How much does adding the line change each image's features?", fontsize=11.5, color=TEXT)
-    axis.legend(frameon=False, fontsize=9, loc="upper left")
+    axis.set_xlabel("cosine similarity between the features of the same image without and with the line",
+                    fontsize=10, color=TEXT)
+    axis.set_ylabel("number of test images (of 10,000)", fontsize=10, color=TEXT)
+    axis.set_title("How much does adding the line change each image's features?", fontsize=12, color=TEXT,
+                   pad=34)
+    axis.text(0.5, 1.03, "Each test image is encoded twice, without and with a line.\n"
+              "The histogram counts images by how similar the two feature vectors are.",
+              transform=axis.transAxes, ha="center", va="bottom", fontsize=9, color=MUTED)
+    axis.text(0.0, -0.2, "← line changes the features more", transform=axis.transAxes, ha="left",
+              va="center", fontsize=9, color=MUTED)
+    axis.text(1.0, -0.2, "line changes the features less →", transform=axis.transAxes, ha="right",
+              va="center", fontsize=9, color=MUTED)
+    axis.legend(frameon=False, fontsize=9.5, loc="upper left")
     axis.grid(axis="y", color="#ececec")
     axis.set_axisbelow(True)
     for side in ("top", "right"):
