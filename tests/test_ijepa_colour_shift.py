@@ -1,0 +1,134 @@
+"""The colour-pull diagnostic of cospro.cli.ijepa_cifar_colour_shift and weighted logistic heads."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+import numpy as np
+import torch
+
+from cospro.cli import ijepa_cifar_colour_shift as shift_cli
+from cospro.evaluation.logistic_probe import fit_logistic_probe
+
+CLASSES = 10
+
+
+def panel(per_group: int = 12, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
+    labels = np.repeat(np.arange(CLASSES), CLASSES * per_group)
+    colors = np.tile(np.repeat(np.arange(CLASSES), per_group), CLASSES)
+    order = np.random.RandomState(seed).permutation(len(labels))
+    return labels[order], colors[order]
+
+
+def synthetic_features(labels: np.ndarray, colors: np.ndarray, entangled: bool, seed: int) -> dict:
+    """Class signal in dims 0-9; the line adds its colour in dims 10-19, or in the class dims when entangled."""
+
+    generator = torch.Generator().manual_seed(seed)
+    clean = torch.randn(len(labels), 24, generator=generator) * 0.8
+    clean[torch.arange(len(labels)), torch.as_tensor(labels)] += 2.5
+    lined = clean.clone()
+    target = torch.as_tensor(colors) if entangled else torch.as_tensor(colors) + CLASSES
+    lined[torch.arange(len(labels)), target] += 1.5
+    return {"clean": clean.float(), "lined": lined.float()}
+
+
+class WeightedProbeTests(unittest.TestCase):
+    def test_equal_weights_match_the_plain_mean(self):
+        generator = torch.Generator().manual_seed(1)
+        x = torch.randn(60, 5, generator=generator)
+        y = torch.arange(60) % 3
+        plain, weighted = {}, {}
+        fit_logistic_probe(x, y, x, y, num_classes=3, parameters=plain, verbose=False)
+        fit_logistic_probe(x, y, x, y, num_classes=3, parameters=weighted, verbose=False,
+                           sample_weight=torch.full((60,), 7.0))
+        torch.testing.assert_close(plain["weight"], weighted["weight"], atol=1e-6, rtol=0)
+
+    def test_invalid_weights_are_refused(self):
+        x, y = torch.randn(9, 2), torch.arange(9) % 3
+        for bad in (torch.ones(8), -torch.ones(9), torch.zeros(9)):
+            with self.assertRaises(ValueError):
+                fit_logistic_probe(x, y, x, y, num_classes=3, verbose=False, sample_weight=bad)
+
+
+class WeightTests(unittest.TestCase):
+    def test_neutral_and_biased_group_totals(self):
+        labels, colors = panel(per_group=3)
+        labels, colors = labels[:-7], colors[:-7]  # uneven groups
+        cells = colors * CLASSES + labels
+        aligned = colors == labels
+        neutral = shift_cli.head_weights(labels, colors, CLASSES, None)
+        biased = shift_cli.head_weights(labels, colors, CLASSES, 0.95)
+        for weights in (neutral, biased):
+            self.assertAlmostEqual(weights.sum(), len(labels), places=6)
+        totals = np.array([neutral[cells == cell].sum() for cell in np.unique(cells)])
+        np.testing.assert_allclose(totals, totals[0])
+        self.assertAlmostEqual(biased[aligned].sum() / biased.sum(), 0.95, places=6)
+
+    def test_half_split_halves_every_group(self):
+        labels, colors = panel(per_group=5)
+        fit = shift_cli.half_split(labels, colors, CLASSES, seed=3)
+        cells = colors * CLASSES + labels
+        for cell in np.unique(cells):
+            self.assertEqual(int(fit[cells == cell].sum()), 2)
+        self.assertFalse(np.array_equal(fit, shift_cli.half_split(labels, colors, CLASSES, seed=4)))
+
+
+class MeasureTests(unittest.TestCase):
+    def test_pull_counts_only_the_colour_class(self):
+        labels = np.array([0, 1, 2, 3])
+        colors = np.array([5, 1, 7, 9])
+        clean = torch.zeros(4, CLASSES)
+        clean[torch.arange(4), torch.as_tensor(labels)] = 3.0
+        lined = clean.clone()
+        lined[torch.arange(4), torch.as_tensor(colors)] += 4.0
+        lined += 1.0  # a shift shared by every class leaves the pull unchanged
+        measures = shift_cli.shift_measures(clean, lined, labels, colors)
+        self.assertAlmostEqual(measures["pull_misaligned"], 4.0, places=9)
+        self.assertAlmostEqual(measures["pull_aligned"], 4.0, places=9)
+        self.assertEqual(measures["misaligned_images"], 3)
+        self.assertAlmostEqual(measures["flip_misaligned"], 100.0, places=9)  # 4 > 3: every one flips
+
+
+class EndToEndTests(unittest.TestCase):
+    def test_neutral_head_separates_entangled_encoders(self):
+        labels, colors = panel(per_group=16)
+        features = {"random_trained": synthetic_features(labels, colors, entangled=False, seed=0),
+                    "spurious_trained": synthetic_features(labels, colors, entangled=True, seed=0)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "features.pt"
+            torch.save({"labels": torch.as_tensor(labels), "colors": torch.as_tensor(colors), "features": features},
+                       path)
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            (root / "results.json").write_text(json.dumps({"attempt_id": "eval_test",
+                                                           "features": {"path": str(path), "sha256": sha}}))
+            out = shift_cli.main(["--compare_dir", str(root), "--splits", "2"])
+            results = json.loads((out / "results.json").read_text())
+            self.assertTrue((out / "summary.md").is_file())
+            self.assertTrue((out / "colour_shift.png").is_file())
+        separate, entangled = results["encoders"]["random_trained"], results["encoders"]["spurious_trained"]
+        # Colour in its own dims: only the head fitted on correlated weights reads it.
+        self.assertGreater(separate["biased"]["pull_misaligned"]["mean"], 0.5)
+        self.assertLess(abs(separate["neutral"]["pull_misaligned"]["mean"]), 0.3)
+        # Colour inside the class dims: even the neutral head moves toward the colour's class.
+        self.assertGreater(entangled["neutral"]["pull_misaligned"]["mean"], 0.5)
+        difference = results["differences"]["spurious_trained - random_trained"]["neutral"]["pull_misaligned"]
+        self.assertGreater(difference["mean"], 0.5)
+
+    def test_wrong_features_file_is_refused(self):
+        labels, colors = panel(per_group=2)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "features.pt"
+            torch.save({"labels": torch.as_tensor(labels), "colors": torch.as_tensor(colors), "features": {}}, path)
+            (root / "results.json").write_text(json.dumps({"features": {"path": str(path), "sha256": "0" * 64}}))
+            with self.assertRaises(ValueError):
+                shift_cli.main(["--compare_dir", str(root)])
+
+
+if __name__ == "__main__":
+    unittest.main()

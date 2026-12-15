@@ -25,7 +25,7 @@ class LogisticEpoch:
 
 def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
                        l2=1e-3, tolerance=1e-6, max_epochs=200, parameters=None, standardize=True,
-                       verbose=True):
+                       verbose=True, sample_weight=None):
     """Fit mean CE + l2/2 * ||W||²; do not penalize the intercept.
 
     A ``parameters`` dict, when given, receives the fitted ``weight`` and ``bias`` together with the
@@ -34,6 +34,10 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
     ``standardize=False`` skips the step below and fits on the features as given (for features that
     are already whitened, where per-feature standardization would undo the shrinkage of the whitening).
     ``verbose=False`` silences the per-epoch log.
+
+    ``sample_weight`` (one non-negative weight per training row) replaces the mean cross-entropy by the
+    weighted mean ``sum(w * CE) / sum(w)``. Standardization keeps the unweighted training statistics, so
+    heads fitted on the same rows with different weights see identical inputs. ``None`` is the plain mean.
 
     Center and standardize each feature using training statistics only. This
     affine transform preserves the linear hypothesis class. CPU float64 avoids
@@ -54,6 +58,17 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
         raise ValueError("Probe features must be finite.")
     if len(torch.unique(y)) != num_classes:
         raise ValueError("Every probe class must occur in its training split.")
+    w = None
+    if sample_weight is not None:
+        w = torch.as_tensor(sample_weight).detach().cpu().double()
+        if w.shape != y.shape or not torch.isfinite(w).all() or bool((w < 0).any()) or float(w.sum()) <= 0:
+            raise ValueError("sample_weight needs one finite, non-negative weight per row and a positive sum.")
+        w = w / w.sum()
+
+    def data_loss(logits, targets):
+        if w is None:
+            return F.cross_entropy(logits, targets)
+        return (F.cross_entropy(logits, targets, reduction="none") * w).sum()
     if standardize:
         mean = x.mean(0)
         scale = x.std(0, correction=0)
@@ -69,7 +84,7 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
                                 tolerance_change=1e-15, line_search_fn="strong_wolfe")
     def closure():
         optimizer.zero_grad()
-        objective = F.cross_entropy(F.linear(x, weight, bias), y) + 0.5 * l2 * weight.square().sum()
+        objective = data_loss(F.linear(x, weight, bias), y) + 0.5 * l2 * weight.square().sum()
         if not torch.isfinite(objective):
             raise RuntimeError("Non-finite logistic training objective.")
         objective.backward()
@@ -85,7 +100,7 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
             train_logits = F.linear(x, weight, bias)
             eval_logits = F.linear(v, weight, bias)
             record = LogisticEpoch(epoch, objective, grad,
-                                   float(F.cross_entropy(train_logits, y)), train_logits.argmax(1),
+                                   float(data_loss(train_logits, y)), train_logits.argmax(1),
                                    float(F.cross_entropy(eval_logits, vy)), eval_logits.argmax(1))
         history.append(record)
         stable = stable + 1 if grad <= tolerance else 0
@@ -102,5 +117,6 @@ def fit_logistic_probe(train_x, train_y, eval_x, eval_y, *, num_classes,
                 "averaging_window": 10,
                 "normalization": "train_feature_standardization" if standardize else "none",
                 "solver": "full_batch_lbfgs", "stable_epochs": stable,
+                **({"sample_weight": "weighted mean cross-entropy"} if w is not None else {}),
             }
     raise RuntimeError(f"Logistic probe did not converge in {max_epochs} epochs: gradient={grad:.3g}, tolerance={tolerance:.3g}. No successful result was recorded.")

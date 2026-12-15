@@ -119,3 +119,26 @@ are linear on frozen features; test lines have a colour independent of the class
   has the same value (0.979 against 0.973).
 - Cat is the worst group for every encoder and head, so WGA here also tracks how hard cat is.
 - One seed. The 2-point differences need seeds 1 and 2 (experiment 4) before they count.
+
+## Next: colour pull and seed 1
+
+**Colour pull (local, CPU).** `cospro.cli.ijepa_cifar_colour_shift` reads the cached clean and lined panel of an
+eval run and asks whether adding a line in class k's colour moves a frozen head toward class k. Two heads are
+fitted on the lined features of the same half of the panel: `biased` (95 % of the weight on aligned groups) and
+`neutral` (equal weight per group). Same rows, so the heads differ only in the correlation; same halves for
+every encoder, so encoder differences are paired. A neutral-head pull above 0 means the encoder itself places
+the colour along the class direction, which a pretraining regularizer can target. A neutral pull near 0 with a
+biased pull above 0 puts the shortcut in the head, where a balanced readout fixes it. The heads are fitted on
+test images and serve only this diagnostic.
+
+```bash
+python -m cospro.cli.ijepa_cifar_colour_shift \
+    --compare_dir outputs/reports/ijepa_cifar_line_pair/seed_00/eval_job25957348 --features <local features.pt>
+```
+
+**Seed 1 (cluster).** Random-colour and Spur-CIFAR10 arms at seed 1 with the seed-0 recipe (batch 32, 3000
+steps, lr 1e-5), then their evaluation:
+
+```bash
+SEED=1 bash scripts/submit_ijepa_cifar_line_seed.sh
+```
