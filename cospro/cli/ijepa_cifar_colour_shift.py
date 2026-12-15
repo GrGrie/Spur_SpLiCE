@@ -16,6 +16,10 @@ for every encoder), two logistic heads are fitted on the lined features of the s
              the misaligned part.
 ``neutral``  equal weight for every (class, colour) group: the colour says nothing about the class.
 
+``--balanced_per_group N`` replaces the neutral head by ``balanced``: N images drawn at random from every
+(class, colour) group of the fit half, fitted with no sample weights (its own standardization). The draws depend
+only on the split, so every encoder gets the same rows. Results then go to ``colour_shift_balanced<N>/``.
+
 Same rows, same number of images and same standardization, so a difference between the two heads comes from
 the correlation alone, and a difference between encoders under one head comes from the encoder. These heads
 are fitted on test images and serve only this diagnostic; they report no WGA.
@@ -41,6 +45,7 @@ Outputs in ``<compare_dir>/colour_shift/``: results.json, summary.md and colour_
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import time
 from pathlib import Path
@@ -60,7 +65,6 @@ SCHEMA = "ijepa-cifar-colour-shift-v1"
 ORDER = ("clean_trained", "random_trained", "spurious_trained", "official_frozen")
 SHORT = {"clean_trained": "CIFAR-10", "random_trained": "CIFAR-10 + random-colour lines",
          "spurious_trained": "Spur-CIFAR10", "official_frozen": "none (official I-JEPA)"}
-HEADS = ("biased", "neutral")
 PAIRS = (("spurious_trained", "random_trained"), ("spurious_trained", "clean_trained"),
          ("random_trained", "clean_trained"))
 MEASURES = ("pull_misaligned", "pull_aligned", "prob_shift_misaligned", "flip_misaligned",
@@ -78,12 +82,34 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                         help="share of the biased head's weight on images whose line has the class colour")
     parser.add_argument("--l2", type=float, default=1e-3)
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--balanced_per_group", type=int, default=0,
+                        help="0: weighted neutral head; N > 0: unweighted head on N random rows per group")
     args = parser.parse_args(argv)
+    if args.balanced_per_group < 0:
+        parser.error("--balanced_per_group must be 0 or positive")
     if not 0.0 < args.aligned_share < 1.0:
         parser.error("--aligned_share must lie strictly between 0 and 1")
     if args.splits < 1:
         parser.error("--splits must be at least 1")
     return args
+
+
+def head_names(args) -> tuple[str, str]:
+    return ("biased", "balanced" if args.balanced_per_group else "neutral")
+
+
+def balanced_draw(labels: np.ndarray, colors: np.ndarray, num_classes: int, per_group: int, seed: int) -> np.ndarray:
+    """Sorted row indices: ``per_group`` rows drawn without replacement from every (class, colour) group."""
+
+    rng = np.random.RandomState(seed)
+    cells = colors * num_classes + labels
+    rows = []
+    for cell in np.unique(cells):
+        members = np.flatnonzero(cells == cell)
+        if len(members) < per_group:
+            raise ValueError(f"group {cell} has {len(members)} rows in the fit half; {per_group} requested")
+        rows.append(rng.choice(members, size=per_group, replace=False))
+    return np.sort(np.concatenate(rows))
 
 
 def half_split(labels: np.ndarray, colors: np.ndarray, num_classes: int, seed: int) -> np.ndarray:
@@ -186,17 +212,31 @@ def summarize(values: list[float]) -> dict[str, float]:
 
 def run(features: dict, labels: np.ndarray, colors: np.ndarray, names: list[str], args) -> dict:
     num_classes = int(labels.max()) + 1
-    per_split: dict[str, dict[str, list[dict]]] = {name: {head: [] for head in HEADS} for name in names}
-    by_colour: dict[str, dict[str, list[list[float]]]] = {name: {head: [] for head in HEADS} for name in names}
+    head_keys = head_names(args)
+    other = head_keys[1]
+    per_split: dict[str, dict[str, list[dict]]] = {name: {head: [] for head in head_keys} for name in names}
+    by_colour: dict[str, dict[str, list[list[float]]]] = {name: {head: [] for head in head_keys} for name in names}
+    draws = []
     for split in range(args.splits):
         fit = half_split(labels, colors, num_classes, args.seed + split)
         held = ~fit
-        weights = {"biased": head_weights(labels[fit], colors[fit], num_classes, args.aligned_share),
-                   "neutral": head_weights(labels[fit], colors[fit], num_classes, None)}
+        fit_rows = np.flatnonzero(fit)
+        rows = {"biased": fit_rows}
+        weights = {"biased": head_weights(labels[fit], colors[fit], num_classes, args.aligned_share)}
+        if args.balanced_per_group:
+            drawn = balanced_draw(labels[fit], colors[fit], num_classes, args.balanced_per_group,
+                                  10_000 + args.seed + split)
+            rows["balanced"], weights["balanced"] = fit_rows[drawn], None
+            draws.append({"split": split, "rows": int(len(drawn)),
+                          "sha256": hashlib.sha256(fit_rows[drawn].astype(np.int64).tobytes()).hexdigest()})
+        else:
+            rows["neutral"] = fit_rows
+            weights["neutral"] = head_weights(labels[fit], colors[fit], num_classes, None)
         for name in names:
             clean, lined = features[name]["clean"], features[name]["lined"]
-            train_x, train_y = lined[torch.as_tensor(fit)], torch.as_tensor(labels[fit])
-            for head in HEADS:
+            for head in head_keys:
+                train_x = lined[torch.as_tensor(rows[head])]
+                train_y = torch.as_tensor(labels[rows[head]])
                 parameters: dict = {}
                 fit_logistic_probe(train_x, train_y, train_x[:2], train_y[:2], num_classes=num_classes, l2=args.l2,
                                    parameters=parameters, verbose=False, sample_weight=weights[head])
@@ -205,15 +245,15 @@ def run(features: dict, labels: np.ndarray, colors: np.ndarray, names: list[str]
                 lined_logits = logistic_logits(parameters, lined[held_rows])
                 per_split[name][head].append(shift_measures(clean_logits, lined_logits, labels[held], colors[held]))
                 by_colour[name][head].append(pull_by_colour(clean_logits, lined_logits, labels[held], colors[held]))
-            print(f"[INFO] split {split}: {name} biased pull "
-                  f"{per_split[name]['biased'][-1]['pull_misaligned']:.3f}, neutral pull "
-                  f"{per_split[name]['neutral'][-1]['pull_misaligned']:.3f}", flush=True)
+            print(f"[INFO] split {split}: {name} biased flip "
+                  f"{per_split[name]['biased'][-1]['flip_misaligned']:.3f}, {other} flip "
+                  f"{per_split[name][other][-1]['flip_misaligned']:.3f}", flush=True)
 
     encoders = {}
     for name in names:
         encoders[name] = {head: {measure: summarize([entry[measure] for entry in per_split[name][head]])
-                                 for measure in MEASURES} for head in HEADS}
-        for head in HEADS:
+                                 for measure in MEASURES} for head in head_keys}
+        for head in head_keys:
             encoders[name][head]["pull_misaligned_by_colour"] = [
                 round(float(value), 3) for value in np.nanmean(np.asarray(by_colour[name][head]), axis=0)]
     differences = {}
@@ -223,11 +263,11 @@ def run(features: dict, labels: np.ndarray, colors: np.ndarray, names: list[str]
                 head: {measure: summarize([a[measure] - b[measure] for a, b in
                                            zip(per_split[first][head], per_split[second][head])])
                        for measure in ("pull_misaligned", "prob_shift_misaligned", "flip_misaligned")}
-                for head in HEADS}
-    return {"encoders": encoders, "differences": differences, "per_split": per_split}
+                for head in head_keys}
+    return {"encoders": encoders, "differences": differences, "per_split": per_split, "draws": draws}
 
 
-def figure(path: Path, encoders: dict) -> None:
+def figure(path: Path, encoders: dict, other_label: str = "head fitted with group-balanced weight") -> None:
     names = [name for name in ORDER if name in encoders]
     panels = [("pull_misaligned", "pull toward the colour's class (logits,\nvs. a line in another colour)"),
               ("flip_misaligned", "extra flips to the colour's class\n(% of correctly classified images)")]
@@ -235,8 +275,9 @@ def figure(path: Path, encoders: dict) -> None:
     x = np.arange(len(names))
     width = 0.38
     for axis, (measure, ylabel) in zip(axes, panels):
+        other = [key for key in encoders[names[0]] if key != "biased"][0]
         for offset, head, alpha, label in ((-width / 2, "biased", 1.0, "head fitted with 95 % aligned weight"),
-                                           (width / 2, "neutral", 0.45, "head fitted with group-balanced weight")):
+                                           (width / 2, other, 0.45, other_label)):
             means = [encoders[name][head][measure]["mean"] for name in names]
             stds = [encoders[name][head][measure]["std"] for name in names]
             axis.bar(x + offset, means, width=width - 0.04, yerr=stds, capsize=3, alpha=alpha,
@@ -259,9 +300,9 @@ def figure(path: Path, encoders: dict) -> None:
             handle.set_color("#888888")
     fig.suptitle("Adding a line in class k's colour to a test image of another class: does the head move toward k?",
                  fontsize=11, color=TEXT)
-    fig.text(0.5, -0.04, "Both heads fitted on the same lined test images (one half), scored on the other half; bars "
-             "are means over random halves with their standard deviation. Solid: 95 % aligned weight; light: "
-             "group-balanced weight.", ha="center", fontsize=8.5, color=MUTED)
+    fig.text(0.5, -0.04, "Heads fitted on lined test images of one half (the diagnostic split), scored on the other "
+             "half; bars are means over random halves with their standard deviation. Solid: 95 % aligned weight; "
+             f"light: {other_label}.", ha="center", fontsize=8.5, color=MUTED)
     fig.tight_layout()
     fig.savefig(path, dpi=150, bbox_inches="tight")
     plt.close(fig)
@@ -269,6 +310,7 @@ def figure(path: Path, encoders: dict) -> None:
 
 def summary_markdown(results: dict) -> str:
     encoders, differences = results["encoders"], results["differences"]
+    head_keys = tuple(results["head_names"])
 
     def cell(block: dict, digits: int = 2) -> str:
         return f"{block['mean']:.{digits}f} ± {block['std']:.{digits}f}"
@@ -277,8 +319,9 @@ def summary_markdown(results: dict) -> str:
         "# Colour pull of frozen I-JEPA encoders on Spur-CIFAR10 lines",
         "",
         f"Source `{results['compare_attempt']}`, {results['splits']} random halves of {results['panel_images']} "
-        f"test images. Heads are fitted on the lined features of one half (same rows, two weightings) and scored "
-        f"on the other half without and with the line. Diagnostic heads fitted on test images; no WGA here.",
+        f"test images. Heads are fitted on the lined features of one half and scored on the other half without and "
+        f"with the line. {results['heads'][head_keys[1]]['description']} These heads were fitted on the diagnostic "
+        f"split (test images), not on the Spur-CIFAR10 training set; no WGA here.",
         "",
         "Pull: logit change of class k when a line in k's colour is added to an image of another class, minus "
         "its change when a line in another colour is added (what any line does). Aligned pull: the same on "
@@ -293,7 +336,7 @@ def summary_markdown(results: dict) -> str:
     for name in ORDER:
         if name not in encoders:
             continue
-        for head in HEADS:
+        for head in head_keys:
             block = encoders[name][head]
             lines.append(f"| {SHORT[name]} | {head} | {cell(block['pull_misaligned'])} | "
                          f"{cell(block['pull_aligned'])} | {cell(block['prob_shift_misaligned'])} | "
@@ -304,7 +347,7 @@ def summary_markdown(results: dict) -> str:
                   "| difference | head | pull | probability shift (pp) | flip (%) |", "|---|---|---:|---:|---:|"]
         for key, heads in differences.items():
             first, second = key.split(" - ")
-            for head in HEADS:
+            for head in head_keys:
                 block = heads[head]
                 lines.append(f"| {SHORT[first]} minus {SHORT[second]} | {head} | {cell(block['pull_misaligned'])} | "
                              f"{cell(block['prob_shift_misaligned'])} | {cell(block['flip_misaligned'])} |")
@@ -313,8 +356,8 @@ def summary_markdown(results: dict) -> str:
         "## How to read it",
         "",
         "- Biased head: how far a head trained on correlated data follows the colour; compare encoders.",
-        "- Neutral head: the colour carries no class information in its weights, so a pull above 0 means the "
-        "encoder places the colour along the class direction itself.",
+        f"- {head_keys[1].capitalize()} head: the colour carries no class information in its training rows, so a pull "
+        "above 0 means the encoder places the colour along the class direction itself.",
         "- One training seed: the spread is over random halves of the test panel only.",
         "",
     ]
@@ -334,7 +377,17 @@ def main(argv: list[str] | None = None) -> Path:
     labels = np.asarray(payload["labels"], dtype=np.int64)
     colors = np.asarray(payload["colors"], dtype=np.int64)
     names = [name for name in ORDER if name in payload["features"]]
-    out_dir = args.out_dir or args.compare_dir / "colour_shift"
+    suffix = f"_balanced{args.balanced_per_group}" if args.balanced_per_group else ""
+    out_dir = args.out_dir or args.compare_dir / f"colour_shift{suffix}"
+    other = head_names(args)[1]
+    other_info = ({"rows": f"{args.balanced_per_group} random rows per (class, colour) group of the fit half, "
+                           "same draws for every encoder", "weights": "none",
+                   "description": f"Biased: every fit-half row, 95 % of the weight on aligned groups. Balanced: "
+                                  f"{args.balanced_per_group} random fit-half images per (class, colour) group, "
+                                  f"no weights, same draws for every encoder."}
+                  if args.balanced_per_group else
+                  {"weights": "equal total weight per (class, colour) group",
+                   "description": "Biased and neutral heads use the same rows with two weightings."})
     out_dir.mkdir(parents=True, exist_ok=True)
 
     outcome = run(payload["features"], labels, colors, names, args)
@@ -350,10 +403,12 @@ def main(argv: list[str] | None = None) -> Path:
         "seed": args.seed,
         "heads": {"biased": {"aligned_share": args.aligned_share,
                              "weights": "aligned groups share aligned_share equally, misaligned groups the rest"},
-                  "neutral": {"weights": "equal total weight per (class, colour) group"},
-                  "fit": {"input": "lined panel features of the fit half", "l2": args.l2,
-                          "standardization": "unweighted statistics of the fit half",
+                  other: other_info,
+                  "fit": {"input": "lined panel features of the diagnostic fit half (test images)", "l2": args.l2,
+                          "standardization": "unweighted statistics of each head's own training rows",
                           "solver": "cospro.evaluation.logistic_probe.fit_logistic_probe"}},
+        "head_names": list(head_names(args)),
+        "balanced_draws": outcome["draws"],
         "encoders": outcome["encoders"],
         "differences": outcome["differences"],
         "per_split": outcome["per_split"],
@@ -362,7 +417,9 @@ def main(argv: list[str] | None = None) -> Path:
     }
     (out_dir / "results.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     (out_dir / "summary.md").write_text(summary_markdown(results), encoding="utf-8")
-    figure(out_dir / "colour_shift.png", outcome["encoders"])
+    figure(out_dir / "colour_shift.png", outcome["encoders"],
+           f"head on {args.balanced_per_group} random images per group, unweighted" if args.balanced_per_group
+           else "head fitted with group-balanced weight")
     print(f"[results] Colour shift in {out_dir}", flush=True)
     return out_dir
 

@@ -124,6 +124,34 @@ class EndToEndTests(unittest.TestCase):
         difference = results["differences"]["spurious_trained - random_trained"]["neutral"]["pull_misaligned"]
         self.assertGreater(difference["mean"], 0.5)
 
+    def test_balanced_draw_takes_the_same_rows_for_every_encoder(self):
+        labels, colors = panel(per_group=30)
+        features = {"random_trained": synthetic_features(labels, colors, entangled=False, seed=0),
+                    "spurious_trained": synthetic_features(labels, colors, entangled=True, seed=1)}
+        drawn = shift_cli.balanced_draw(labels, colors, CLASSES, 14, seed=5)
+        cells = colors * CLASSES + labels
+        self.assertTrue((np.bincount(cells[drawn], minlength=CLASSES * CLASSES) == 14).all())
+        np.testing.assert_array_equal(drawn, shift_cli.balanced_draw(labels, colors, CLASSES, 14, seed=5))
+        with self.assertRaises(ValueError):
+            shift_cli.balanced_draw(labels, colors, CLASSES, 31, seed=5)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "features.pt"
+            torch.save({"labels": torch.as_tensor(labels), "colors": torch.as_tensor(colors), "features": features},
+                       path)
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            (root / "results.json").write_text(json.dumps({"attempt_id": "eval_test",
+                                                           "features": {"path": str(path), "sha256": sha}}))
+            out = shift_cli.main(["--compare_dir", str(root), "--splits", "2", "--balanced_per_group", "14"])
+            self.assertEqual(out.name, "colour_shift_balanced14")
+            results = json.loads((out / "results.json").read_text())
+            self.assertIn("diagnostic split", (out / "summary.md").read_text(encoding="utf-8"))
+        self.assertEqual(results["head_names"], ["biased", "balanced"])
+        self.assertEqual([draw["rows"] for draw in results["balanced_draws"]], [1400, 1400])
+        self.assertNotEqual(results["balanced_draws"][0]["sha256"], results["balanced_draws"][1]["sha256"])
+        self.assertLess(abs(results["encoders"]["random_trained"]["balanced"]["pull_misaligned"]["mean"]), 0.3)
+        self.assertGreater(results["encoders"]["spurious_trained"]["balanced"]["pull_misaligned"]["mean"], 0.5)
+
     def test_wrong_features_file_is_refused(self):
         labels, colors = panel(per_group=2)
         with tempfile.TemporaryDirectory() as tmp:
