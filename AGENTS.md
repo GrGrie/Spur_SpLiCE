@@ -42,3 +42,16 @@ Applies to code, comments, docstrings, log messages, commit messages, Markdown f
 ### Experiment tracking
 
 - Every SSL training job logs to Weights & Biases. Worst-group accuracy (WGA) is the headline metric: log it at every probe epoch under a stable key and store it in the W&B run summary and in `run.json`.
+
+### Linear-probe protocol
+
+Every reported WGA comes from this protocol. It matches Hamidieh et al. (ICLR 2024, "Views Can Be Deceiving") and Ghanooni et al. (NeurIPS 2025, spectral regularization): frozen encoder, linear head fitted on a group-balanced subsample of the training split, standard test split scored as it is.
+
+- **Encoder:** frozen. Only the linear head is fitted; the probe never updates encoder weights.
+- **Head training rows (headline "balanced head"):** a group-balanced subsample of the **training** split, made by subsampling the majority groups. Waterbirds and the other WILDS-style datasets use `ds_train` (56 images per group on Waterbirds). Spur-CIFAR10 uses equal draws per (class, line colour) group from the training split (`ijepa_cifar_line_eval`, 14 per group). The validation split never trains the headline head.
+- **`ds_train` row choice:** `ds_train` keeps the first rows of each group in file order, which on Waterbirds covers 37 of 154 land-bird species. It stays the default so new numbers compare with completed ones. Uniform random draws with the same quotas (`random_ds` in `cospro/evaluation/probe_protocol.py`) are the robustness check; report them next to `ds_train` when the claim depends on the head.
+- **Head fit:** `cospro.evaluation.logistic_probe.fit_logistic_probe` with its defaults: features standardized with training statistics, CPU float64, L2 1e-3 on the weights (intercept unpenalized), tolerance 1e-6, at most 200 epochs. The ResNet pipeline (`cospro.cli.linear_probe`) keeps its random-crop and flip probe views as recorded in `docs/SUBMISSION_RUNS.md`. Change these settings only on the user's request and record the change in the result JSON.
+- **Biased head:** a head fitted on the full training split as it is (spurious correlation intact). It is a diagnostic of how much a head leans on the spurious attribute. Label it "biased head" and keep it out of the headline.
+- **Evaluation split:** develop and select on validation. Report the final number on the standard test split, scored as it is with no rebalancing, through `--final_test` once the recipe is locked. Every table states its split; a validation number is never presented as test.
+- **Model selection:** pick hyperparameters and checkpoints by validation WGA of the balanced head. Test WGA never feeds a choice.
+- **Reporting:** WGA and average accuracy of the balanced head on test are the headline. Add per-group accuracy, the worst group's name and its image count.
