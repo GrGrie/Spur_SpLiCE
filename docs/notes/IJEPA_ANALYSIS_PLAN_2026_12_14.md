@@ -95,3 +95,27 @@ Entry points: `cospro.cli.ijepa_cifar_line_eval` (heads and panel metrics), `cos
 --overlay random` and `cospro.cli.ijepa_waterbirds_sensitivity`. Figures on the PC:
 `cospro.cli.ijepa_cifar_line_figures --compare_dir <eval report> --features <local features.pt>` (t-SNE,
 line shift and WGA bars) and `cospro.cli.ijepa_waterbirds_sensitivity_figures --report_dir <report>`.
+
+## Results of experiments 1 and 2 (seed 0, `eval_job25957348`)
+
+Report: `outputs/reports/ijepa_cifar_line_pair/seed_00/eval_job25957348/`. Random arm run: `job25957347`. Heads
+are linear on frozen features; test lines have a colour independent of the class.
+
+| I-JEPA continued on | biased WGA | aligned | misaligned | gap | balanced WGA | balanced acc. | same-class nbrs | colour probe | clean-to-lined cos |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| CIFAR-10 | 64.6 | 99.6 | 91.8 | 7.8 | 81.0 | 94.2 | 0.835 | 0.947 | 0.920 |
+| CIFAR-10 + random-colour lines | 63.4 | 99.7 | 92.2 | 7.5 | 82.3 | 93.7 | 0.816 | 0.899 | 0.979 |
+| Spur-CIFAR10 | 61.4 | 99.9 | 89.8 | 10.1 | 79.8 | 92.5 | 0.775 | 0.962 | 0.973 |
+| none (official) | 52.2 | 99.3 | 85.4 | 13.9 | 70.9 | 89.0 | 0.765 | 0.902 | 0.949 |
+
+- The correlation itself costs little. Spur-CIFAR10 against random-colour lines: biased WGA 2 points lower, the
+  aligned-misaligned gap 2.6 points wider and misaligned accuracy lower on every class (largest on dog, 5.1).
+  Seeing lines at all changes the gap by 0.3 points.
+- Most of the shortcut comes from the head. Even the encoder that never saw a line gives a 7.8-point gap with
+  the biased head, and a group-balanced head closes the gap for every encoder.
+- Spur-CIFAR10 training encodes the line colour more strongly (colour probe 0.962 against 0.899 for random
+  lines) and groups images by class less (same-class neighbours 0.775 against 0.816).
+- The larger clean-to-lined cosine of the spurious arm comes from seeing lines during training: the random arm
+  has the same value (0.979 against 0.973).
+- Cat is the worst group for every encoder and head, so WGA here also tracks how hard cat is.
+- One seed. The 2-point differences need seeds 1 and 2 (experiment 4) before they count.
