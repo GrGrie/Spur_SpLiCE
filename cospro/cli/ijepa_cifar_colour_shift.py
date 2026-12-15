@@ -23,14 +23,16 @@ are fitted on test images and serve only this diagnostic; they report no WGA.
 Measures on the held-out half, per image, for the class k that owns the line colour (Spur-CIFAR10 gives class
 k the colour k):
 
-``pull``        logit change of class k when the line is added, minus the mean logit change of the other
-                classes (logit units; 0 = the line moves every class alike).
-``prob_shift``  change of the probability of class k when the line is added (percentage points).
-``flip``        among images the head classifies correctly without the line, the share it classifies as class
-                k with the line (%).
+``pull``        logit change of class k when a line in k's colour is added, minus the mean logit change of
+                class k when a line in another colour is added to other images (logit units). The second term
+                removes what any line does to class k, so 0 = the colour itself moves nothing.
+``prob_shift``  the same contrast for the probability of class k (percentage points).
+``flip``        among images the head classifies correctly without the line, the share it moves to class k
+                with the line, minus the share it moves to an average other wrong class (%).
 
 All three are reported for misaligned images (k differs from the true class), where the pull works against the
-right answer, and ``pull`` also for aligned images. Every number is the mean over the splits with its standard
+right answer. ``pull`` is also reported for aligned images: class k's logit change on its own images when the
+line has k's colour, against a line in another colour. Every number is the mean over the splits with its standard
 deviation; encoder differences are paired over the same splits.
 
 Outputs in ``<compare_dir>/colour_shift/``: results.json, summary.md and colour_shift.png (PNG stays local).
@@ -123,24 +125,39 @@ def shift_measures(clean_logits: torch.Tensor, lined_logits: torch.Tensor, label
 
     clean_logits, lined_logits = clean_logits.double(), lined_logits.double()
     num_classes = clean_logits.shape[1]
-    rows = torch.arange(len(labels))
     k = torch.as_tensor(colors, dtype=torch.long)
     y = torch.as_tensor(labels, dtype=torch.long)
     change = lined_logits - clean_logits
-    own = change[rows, k]
-    others = (change.sum(dim=1) - own) / (num_classes - 1)
-    pull = own - others
-    p_clean, p_lined = clean_logits.softmax(dim=1), lined_logits.softmax(dim=1)
-    prob_shift = 100.0 * (p_lined[rows, k] - p_clean[rows, k])
+    prob_change = 100.0 * (lined_logits.softmax(dim=1) - clean_logits.softmax(dim=1))
     pred_clean, pred_lined = clean_logits.argmax(dim=1), lined_logits.argmax(dim=1)
+
+    pull_mis, pull_al, prob_mis = [], [], []
+    for cls in range(num_classes):
+        # Misaligned: images of another class with a line in the colour of cls against a line in another colour.
+        treated, control = (k == cls) & (y != cls), (k != cls) & (y != cls)
+        if treated.any() and control.any():
+            pull_mis.append(change[treated, cls] - change[control, cls].mean())
+            prob_mis.append(prob_change[treated, cls] - prob_change[control, cls].mean())
+        # Aligned: images of class cls with a line in their own colour against a line in another colour.
+        treated, control = (k == cls) & (y == cls), (k != cls) & (y == cls)
+        if treated.any() and control.any():
+            pull_al.append(change[treated, cls] - change[control, cls].mean())
+
     misaligned = k != y
     correct = misaligned & (pred_clean == y)
-    flipped = (pred_lined == k) & correct
+    to_colour = int(((pred_lined == k) & correct).sum())
+    to_other = int(((pred_lined != k) & (pred_lined != y) & correct).sum())
+    denominator = max(int(correct.sum()), 1)
+
+    def mean(parts: list[torch.Tensor]) -> float:
+        return float(torch.cat(parts).mean()) if parts else float("nan")
+
     return {
-        "pull_misaligned": float(pull[misaligned].mean()),
-        "pull_aligned": float(pull[~misaligned].mean()) if (~misaligned).any() else float("nan"),
-        "prob_shift_misaligned": float(prob_shift[misaligned].mean()),
-        "flip_misaligned": 100.0 * float(flipped.sum()) / max(int(correct.sum()), 1),
+        "pull_misaligned": mean(pull_mis),
+        "pull_aligned": mean(pull_al),
+        "prob_shift_misaligned": mean(prob_mis),
+        "flip_misaligned": 100.0 * (to_colour - to_other / (num_classes - 2)) / denominator,
+        "flip_to_colour_raw": 100.0 * to_colour / denominator,
         "accuracy_clean": 100.0 * float((pred_clean == y).double().mean()),
         "accuracy_lined": 100.0 * float((pred_lined == y).double().mean()),
         "misaligned_images": int(misaligned.sum()),
@@ -152,11 +169,13 @@ def pull_by_colour(clean_logits: torch.Tensor, lined_logits: torch.Tensor, label
                    colors: np.ndarray) -> list[float]:
     """Mean pull on misaligned images, per line colour (index = class that owns the colour)."""
 
+    change = (lined_logits - clean_logits).double()
     values = []
-    for colour in range(clean_logits.shape[1]):
-        rows = np.flatnonzero((colors == colour) & (labels != colour))
-        values.append(shift_measures(clean_logits[rows], lined_logits[rows], labels[rows], colors[rows])
-                      ["pull_misaligned"] if len(rows) else float("nan"))
+    for colour in range(change.shape[1]):
+        treated = torch.as_tensor((colors == colour) & (labels != colour))
+        control = torch.as_tensor((colors != colour) & (labels != colour))
+        values.append(float(change[treated, colour].mean() - change[control, colour].mean())
+                      if treated.any() and control.any() else float("nan"))
     return values
 
 
@@ -210,8 +229,8 @@ def run(features: dict, labels: np.ndarray, colors: np.ndarray, names: list[str]
 
 def figure(path: Path, encoders: dict) -> None:
     names = [name for name in ORDER if name in encoders]
-    panels = [("pull_misaligned", "pull toward the line colour's class (logits)"),
-              ("flip_misaligned", "correct images flipped to the line colour's class (%)")]
+    panels = [("pull_misaligned", "pull toward the colour's class (logits,\nvs. a line in another colour)"),
+              ("flip_misaligned", "extra flips to the colour's class\n(% of correctly classified images)")]
     fig, axes = plt.subplots(1, 2, figsize=(13, 4.8))
     x = np.arange(len(names))
     width = 0.38
@@ -225,7 +244,7 @@ def figure(path: Path, encoders: dict) -> None:
                      label=label, error_kw={"ecolor": "#555555", "elinewidth": 1})
             for position, value, spread in zip(x + offset, means, stds):
                 axis.text(position, value + spread if value >= 0 else value - spread,
-                          f" {value:.2f}" if measure.startswith("pull") else f" {value:.1f}",
+                          f" {value:.2f}",
                           ha="center", va="bottom" if value >= 0 else "top", fontsize=8, color=TEXT)
         axis.axhline(0, color="#999999", linewidth=0.8)
         axis.set_xticks(x, [SHORT[name].replace(" + ", " +\n").replace(" (", "\n(") for name in names], fontsize=9)
@@ -261,9 +280,11 @@ def summary_markdown(results: dict) -> str:
         f"test images. Heads are fitted on the lined features of one half (same rows, two weightings) and scored "
         f"on the other half without and with the line. Diagnostic heads fitted on test images; no WGA here.",
         "",
-        "Pull: logit change of the class that owns the line colour minus the mean change of the other classes, "
-        "on images of another class. Flip: share of those images, correct without the line, that the head "
-        "assigns to the colour's class with the line.",
+        "Pull: logit change of class k when a line in k's colour is added to an image of another class, minus "
+        "its change when a line in another colour is added (what any line does). Aligned pull: the same on "
+        "images of class k. Probability shift: the same contrast in probability. Flip: share of images, correct "
+        "without the line, that move to the colour's class with the line, minus the share that move to an "
+        "average other wrong class.",
         "",
         "| I-JEPA continued on | head | pull (misaligned) | pull (aligned) | probability shift (pp) | flip (%) "
         "| accuracy without / with line |",

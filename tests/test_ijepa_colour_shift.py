@@ -79,18 +79,23 @@ class WeightTests(unittest.TestCase):
 
 class MeasureTests(unittest.TestCase):
     def test_pull_counts_only_the_colour_class(self):
-        labels = np.array([0, 1, 2, 3])
-        colors = np.array([5, 1, 7, 9])
-        clean = torch.zeros(4, CLASSES)
-        clean[torch.arange(4), torch.as_tensor(labels)] = 3.0
+        labels, colors = panel(per_group=2)
+        clean = torch.zeros(len(labels), CLASSES)
+        clean[torch.arange(len(labels)), torch.as_tensor(labels)] = 3.0
         lined = clean.clone()
-        lined[torch.arange(4), torch.as_tensor(colors)] += 4.0
-        lined += 1.0  # a shift shared by every class leaves the pull unchanged
-        measures = shift_cli.shift_measures(clean, lined, labels, colors)
-        self.assertAlmostEqual(measures["pull_misaligned"], 4.0, places=9)
-        self.assertAlmostEqual(measures["pull_aligned"], 4.0, places=9)
-        self.assertEqual(measures["misaligned_images"], 3)
-        self.assertAlmostEqual(measures["flip_misaligned"], 100.0, places=9)  # 4 > 3: every one flips
+        lined[torch.arange(len(labels)), torch.as_tensor(labels)] -= 1.0  # any line weakens the true class
+        lined += 0.5  # a shift shared by every class leaves the pull unchanged
+        no_colour = shift_cli.shift_measures(clean, lined, labels, colors)
+        self.assertAlmostEqual(no_colour["pull_misaligned"], 0.0, places=9)
+        self.assertAlmostEqual(no_colour["pull_aligned"], 0.0, places=9)
+        self.assertAlmostEqual(no_colour["flip_misaligned"], 0.0, places=9)
+        lined[torch.arange(len(labels)), torch.as_tensor(colors)] += 4.0  # the colour pushes its own class
+        coloured = shift_cli.shift_measures(clean, lined, labels, colors)
+        self.assertAlmostEqual(coloured["pull_misaligned"], 4.0, places=9)
+        self.assertAlmostEqual(coloured["pull_aligned"], 4.0, places=9)
+        self.assertAlmostEqual(coloured["flip_misaligned"], 100.0, places=9)  # 4.5 > 3.5: every one flips
+        by_colour = shift_cli.pull_by_colour(clean, lined, labels, colors)
+        np.testing.assert_allclose(by_colour, 4.0)
 
 
 class EndToEndTests(unittest.TestCase):

@@ -142,3 +142,26 @@ steps, lr 1e-5), then their evaluation:
 ```bash
 SEED=1 bash scripts/submit_ijepa_cifar_line_seed.sh
 ```
+
+### Colour pull, seed 0 (`eval_job25957348/colour_shift/`)
+
+Pull is in logits against a line of another colour; flip is the extra share of correct images moved to the
+colour's class. Mean ± SD over 5 halves of the 10,000-image test panel.
+
+| I-JEPA continued on | biased: pull | biased: flip (%) | neutral: pull (other class) | neutral: pull (own class) | neutral: flip (%) |
+|---|---:|---:|---:|---:|---:|
+| CIFAR-10 | 0.77 ± 0.04 | 0.28 ± 0.09 | -0.03 ± 0.08 | -0.01 ± 0.09 | 0.07 ± 0.06 |
+| CIFAR-10 + random-colour lines | 0.62 ± 0.03 | 0.23 ± 0.08 | -0.01 ± 0.05 | -0.03 ± 0.04 | -0.01 ± 0.05 |
+| Spur-CIFAR10 | 0.81 ± 0.05 | 0.85 ± 0.11 | -0.24 ± 0.08 | 0.27 ± 0.05 | 0.15 ± 0.13 |
+| none (official) | 0.77 ± 0.02 | 0.51 ± 0.09 | -0.02 ± 0.04 | -0.02 ± 0.04 | -0.11 ± 0.05 |
+
+- The shortcut sits in the head. Every encoder lets a head fitted on correlated weights follow the colour
+  (pull 0.6 to 0.8 logits), and with neutral weights the CIFAR-10, random-line and official encoders show no
+  colour pull at all.
+- Spur-CIFAR10 training leaves a small coupling in the encoder: under the neutral head, a line in class k's
+  colour raises class k on class-k images (+0.27 logits) and lowers it on other images (-0.24). The other
+  encoders show 0 for both. The coupling moves almost no predictions (0.15 ± 0.13 % extra flips).
+- With the biased head, Spur-CIFAR10 flips 0.62 ± 0.11 % more correct images to the colour's class than the
+  random-line encoder.
+- Consequence for method work: on CIFAR the encoder-level harm is small and a balanced readout removes most of
+  the WGA loss. Seed 1 decides whether the 2-point WGA gap is real before any further regularizer run.
