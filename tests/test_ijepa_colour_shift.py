@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from cospro.cli import ijepa_cifar_colour_followups as followups_cli
 from cospro.cli import ijepa_cifar_colour_shift as shift_cli
 from cospro.evaluation.logistic_probe import fit_logistic_probe
 
@@ -162,6 +163,42 @@ class EndToEndTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 shift_cli.main(["--compare_dir", str(root)])
 
+
+
+class FollowupTests(unittest.TestCase):
+    def test_leace_removes_linear_colour_information(self):
+        labels, colors = panel(per_group=12)
+        lined = synthetic_features(labels, colors, entangled=False, seed=2)["lined"]
+        eraser = followups_cli.fit_leace(lined, colors, None, CLASSES)
+        erased = followups_cli.erase(eraser, lined)
+        self.assertEqual(eraser["rank"], CLASSES - 1)
+        onehot = torch.nn.functional.one_hot(torch.as_tensor(colors, dtype=torch.long), CLASSES).double()
+        cross = (erased - erased.mean(0)).T @ (onehot - onehot.mean(0)) / len(colors)
+        self.assertLess(float(cross.abs().max()), 1e-8)
+        # The class signal in dims 0-9 survives when the colour sits in its own dims.
+        class_means = torch.stack([erased[torch.as_tensor(labels == c)].mean(0) for c in range(CLASSES)])
+        self.assertGreater(float(class_means[:, :CLASSES].diagonal().mean() - class_means[:, :CLASSES].mean()), 1.5)
+
+    def test_erasure_and_sweep_end_to_end(self):
+        labels, colors = panel(per_group=16)
+        features = {"random_trained": synthetic_features(labels, colors, entangled=False, seed=0)}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "features.pt"
+            torch.save({"labels": torch.as_tensor(labels), "colors": torch.as_tensor(colors), "features": features},
+                       path)
+            sha = hashlib.sha256(path.read_bytes()).hexdigest()
+            (root / "results.json").write_text(json.dumps({"attempt_id": "eval_test",
+                                                           "features": {"path": str(path), "sha256": sha}}))
+            out = followups_cli.main(["--compare_dir", str(root), "--splits", "2", "--shares", "0.1,0.95"])
+            results = json.loads((out / "results.json").read_text())
+            self.assertTrue((out / "erasure.png").is_file() and (out / "sweep.png").is_file())
+        erasure = results["erasure"]["random_trained"]
+        self.assertGreater(erasure["none"]["colour_probe"]["mean"], 40)
+        self.assertLess(erasure["decorrelated"]["colour_probe"]["mean"], 25)
+        self.assertGreater(erasure["none"]["flip_misaligned"]["mean"], erasure["decorrelated"]["flip_misaligned"]["mean"])
+        sweep = results["sweep"]["random_trained"]
+        self.assertGreater(sweep["0.95"]["flip_misaligned"]["mean"], sweep["0.1"]["flip_misaligned"]["mean"])
 
 if __name__ == "__main__":
     unittest.main()

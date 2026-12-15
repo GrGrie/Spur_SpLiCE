@@ -1,0 +1,2345 @@
+{
+  "schema": "ijepa-cifar-colour-followups-v1",
+  "status": "complete",
+  "written_at": "2026-12-15T13:01:53Z",
+  "compare_dir": "outputs/reports/ijepa_cifar_line_pair/seed_00/eval_job25957348",
+  "compare_attempt": "eval_job25957348",
+  "features_sha256": "1c40586b0d4df39f5a8827d1aaef3a148a71d7390d53145add8573e2bac1742f",
+  "panel_images": 10000,
+  "splits": 5,
+  "seed": 0,
+  "fit_data": "lined features of the diagnostic fit half (test images), not the Spur-CIFAR10 training set",
+  "head": {
+    "aligned_share": 0.95,
+    "l2": 0.001,
+    "solver": "cospro.evaluation.logistic_probe.fit_logistic_probe"
+  },
+  "eraser": {
+    "method": "LEACE (closed form), one-hot line colour",
+    "decorrelated": "equal weight per (class, colour) group of the fit half",
+    "correlated": "biased weights, 0.95 on aligned groups"
+  },
+  "shares": [
+    0.1,
+    0.5,
+    0.8,
+    0.9,
+    0.95,
+    0.99
+  ],
+  "erasure": {
+    "clean_trained": {
+      "none": {
+        "flip_misaligned": {
+          "mean": 0.28,
+          "std": 0.088
+        },
+        "accuracy_aligned": {
+          "mean": 96.72,
+          "std": 0.268
+        },
+        "accuracy_misaligned": {
+          "mean": 94.538,
+          "std": 0.193
+        },
+        "accuracy_lined": {
+          "mean": 94.756,
+          "std": 0.185
+        },
+        "accuracy_clean": {
+          "mean": 96.204,
+          "std": 0.217
+        },
+        "colour_probe": {
+          "mean": 94.472,
+          "std": 0.382
+        }
+      },
+      "decorrelated": {
+        "flip_misaligned": {
+          "mean": 0.118,
+          "std": 0.056
+        },
+        "accuracy_aligned": {
+          "mean": 95.24,
+          "std": 0.537
+        },
+        "accuracy_misaligned": {
+          "mean": 94.813,
+          "std": 0.178
+        },
+        "accuracy_lined": {
+          "mean": 94.856,
+          "std": 0.194
+        },
+        "accuracy_clean": {
+          "mean": 96.292,
+          "std": 0.118
+        },
+        "colour_probe": {
+          "mean": 10.0,
+          "std": 0.0
+        }
+      },
+      "correlated": {
+        "flip_misaligned": {
+          "mean": -0.856,
+          "std": 0.066
+        },
+        "accuracy_aligned": {
+          "mean": 28.84,
+          "std": 2.197
+        },
+        "accuracy_misaligned": {
+          "mean": 84.756,
+          "std": 0.333
+        },
+        "accuracy_lined": {
+          "mean": 79.164,
+          "std": 0.307
+        },
+        "accuracy_clean": {
+          "mean": 70.54,
+          "std": 2.282
+        },
+        "colour_probe": {
+          "mean": 83.368,
+          "std": 0.2
+        }
+      }
+    },
+    "random_trained": {
+      "none": {
+        "flip_misaligned": {
+          "mean": 0.23,
+          "std": 0.082
+        },
+        "accuracy_aligned": {
+          "mean": 96.4,
+          "std": 0.424
+        },
+        "accuracy_misaligned": {
+          "mean": 94.204,
+          "std": 0.236
+        },
+        "accuracy_lined": {
+          "mean": 94.424,
+          "std": 0.202
+        },
+        "accuracy_clean": {
+          "mean": 95.868,
+          "std": 0.171
+        },
+        "colour_probe": {
+          "mean": 89.8,
+          "std": 0.354
+        }
+      },
+      "decorrelated": {
+        "flip_misaligned": {
+          "mean": 0.037,
+          "std": 0.054
+        },
+        "accuracy_aligned": {
+          "mean": 94.88,
+          "std": 0.482
+        },
+        "accuracy_misaligned": {
+          "mean": 94.338,
+          "std": 0.289
+        },
+        "accuracy_lined": {
+          "mean": 94.392,
+          "std": 0.237
+        },
+        "accuracy_clean": {
+          "mean": 95.804,
+          "std": 0.174
+        },
+        "colour_probe": {
+          "mean": 10.0,
+          "std": 0.0
+        }
+      },
+      "correlated": {
+        "flip_misaligned": {
+          "mean": -0.83,
+          "std": 0.074
+        },
+        "accuracy_aligned": {
+          "mean": 30.72,
+          "std": 1.983
+        },
+        "accuracy_misaligned": {
+          "mean": 81.764,
+          "std": 0.756
+        },
+        "accuracy_lined": {
+          "mean": 76.66,
+          "std": 0.779
+        },
+        "accuracy_clean": {
+          "mean": 67.228,
+          "std": 1.476
+        },
+        "colour_probe": {
+          "mean": 79.452,
+          "std": 0.54
+        }
+      }
+    },
+    "spurious_trained": {
+      "none": {
+        "flip_misaligned": {
+          "mean": 0.847,
+          "std": 0.11
+        },
+        "accuracy_aligned": {
+          "mean": 97.72,
+          "std": 0.769
+        },
+        "accuracy_misaligned": {
+          "mean": 92.898,
+          "std": 0.258
+        },
+        "accuracy_lined": {
+          "mean": 93.38,
+          "std": 0.189
+        },
+        "accuracy_clean": {
+          "mean": 95.42,
+          "std": 0.203
+        },
+        "colour_probe": {
+          "mean": 95.728,
+          "std": 0.207
+        }
+      },
+      "decorrelated": {
+        "flip_misaligned": {
+          "mean": 0.317,
+          "std": 0.112
+        },
+        "accuracy_aligned": {
+          "mean": 96.52,
+          "std": 0.438
+        },
+        "accuracy_misaligned": {
+          "mean": 93.404,
+          "std": 0.201
+        },
+        "accuracy_lined": {
+          "mean": 93.716,
+          "std": 0.158
+        },
+        "accuracy_clean": {
+          "mean": 95.424,
+          "std": 0.277
+        },
+        "colour_probe": {
+          "mean": 10.0,
+          "std": 0.0
+        }
+      },
+      "correlated": {
+        "flip_misaligned": {
+          "mean": -0.801,
+          "std": 0.047
+        },
+        "accuracy_aligned": {
+          "mean": 26.48,
+          "std": 2.962
+        },
+        "accuracy_misaligned": {
+          "mean": 82.769,
+          "std": 0.645
+        },
+        "accuracy_lined": {
+          "mean": 77.14,
+          "std": 0.827
+        },
+        "accuracy_clean": {
+          "mean": 64.368,
+          "std": 1.488
+        },
+        "colour_probe": {
+          "mean": 85.188,
+          "std": 0.442
+        }
+      }
+    },
+    "official_frozen": {
+      "none": {
+        "flip_misaligned": {
+          "mean": 0.505,
+          "std": 0.085
+        },
+        "accuracy_aligned": {
+          "mean": 93.92,
+          "std": 0.856
+        },
+        "accuracy_misaligned": {
+          "mean": 90.031,
+          "std": 0.25
+        },
+        "accuracy_lined": {
+          "mean": 90.42,
+          "std": 0.254
+        },
+        "accuracy_clean": {
+          "mean": 93.536,
+          "std": 0.189
+        },
+        "colour_probe": {
+          "mean": 90.368,
+          "std": 0.283
+        }
+      },
+      "decorrelated": {
+        "flip_misaligned": {
+          "mean": 0.055,
+          "std": 0.059
+        },
+        "accuracy_aligned": {
+          "mean": 91.0,
+          "std": 1.114
+        },
+        "accuracy_misaligned": {
+          "mean": 90.493,
+          "std": 0.131
+        },
+        "accuracy_lined": {
+          "mean": 90.544,
+          "std": 0.147
+        },
+        "accuracy_clean": {
+          "mean": 93.384,
+          "std": 0.143
+        },
+        "colour_probe": {
+          "mean": 10.0,
+          "std": 0.0
+        }
+      },
+      "correlated": {
+        "flip_misaligned": {
+          "mean": -1.497,
+          "std": 0.06
+        },
+        "accuracy_aligned": {
+          "mean": 25.44,
+          "std": 3.248
+        },
+        "accuracy_misaligned": {
+          "mean": 75.329,
+          "std": 0.964
+        },
+        "accuracy_lined": {
+          "mean": 70.34,
+          "std": 1.011
+        },
+        "accuracy_clean": {
+          "mean": 65.524,
+          "std": 2.509
+        },
+        "colour_probe": {
+          "mean": 79.66,
+          "std": 0.418
+        }
+      }
+    }
+  },
+  "eraser_rank": {
+    "clean_trained": {
+      "decorrelated": [
+        9
+      ],
+      "correlated": [
+        9
+      ]
+    },
+    "random_trained": {
+      "decorrelated": [
+        9
+      ],
+      "correlated": [
+        9
+      ]
+    },
+    "spurious_trained": {
+      "decorrelated": [
+        9
+      ],
+      "correlated": [
+        9
+      ]
+    },
+    "official_frozen": {
+      "decorrelated": [
+        9
+      ],
+      "correlated": [
+        9
+      ]
+    }
+  },
+  "sweep": {
+    "clean_trained": {
+      "0.1": {
+        "flip_misaligned": {
+          "mean": 0.067,
+          "std": 0.057
+        },
+        "accuracy_aligned": {
+          "mean": 94.32,
+          "std": 0.729
+        },
+        "accuracy_misaligned": {
+          "mean": 95.236,
+          "std": 0.07
+        },
+        "accuracy_lined": {
+          "mean": 95.144,
+          "std": 0.101
+        },
+        "accuracy_clean": {
+          "mean": 96.692,
+          "std": 0.355
+        }
+      },
+      "0.5": {
+        "flip_misaligned": {
+          "mean": 0.133,
+          "std": 0.049
+        },
+        "accuracy_aligned": {
+          "mean": 94.96,
+          "std": 0.518
+        },
+        "accuracy_misaligned": {
+          "mean": 95.12,
+          "std": 0.103
+        },
+        "accuracy_lined": {
+          "mean": 95.104,
+          "std": 0.086
+        },
+        "accuracy_clean": {
+          "mean": 96.6,
+          "std": 0.325
+        }
+      },
+      "0.8": {
+        "flip_misaligned": {
+          "mean": 0.189,
+          "std": 0.056
+        },
+        "accuracy_aligned": {
+          "mean": 95.96,
+          "std": 0.477
+        },
+        "accuracy_misaligned": {
+          "mean": 94.978,
+          "std": 0.133
+        },
+        "accuracy_lined": {
+          "mean": 95.076,
+          "std": 0.14
+        },
+        "accuracy_clean": {
+          "mean": 96.444,
+          "std": 0.299
+        }
+      },
+      "0.9": {
+        "flip_misaligned": {
+          "mean": 0.227,
+          "std": 0.052
+        },
+        "accuracy_aligned": {
+          "mean": 96.36,
+          "std": 0.498
+        },
+        "accuracy_misaligned": {
+          "mean": 94.791,
+          "std": 0.18
+        },
+        "accuracy_lined": {
+          "mean": 94.948,
+          "std": 0.185
+        },
+        "accuracy_clean": {
+          "mean": 96.34,
+          "std": 0.294
+        }
+      },
+      "0.95": {
+        "flip_misaligned": {
+          "mean": 0.28,
+          "std": 0.088
+        },
+        "accuracy_aligned": {
+          "mean": 96.72,
+          "std": 0.268
+        },
+        "accuracy_misaligned": {
+          "mean": 94.538,
+          "std": 0.193
+        },
+        "accuracy_lined": {
+          "mean": 94.756,
+          "std": 0.185
+        },
+        "accuracy_clean": {
+          "mean": 96.204,
+          "std": 0.217
+        }
+      },
+      "0.99": {
+        "flip_misaligned": {
+          "mean": 0.647,
+          "std": 0.141
+        },
+        "accuracy_aligned": {
+          "mean": 97.0,
+          "std": 0.316
+        },
+        "accuracy_misaligned": {
+          "mean": 93.373,
+          "std": 0.301
+        },
+        "accuracy_lined": {
+          "mean": 93.736,
+          "std": 0.267
+        },
+        "accuracy_clean": {
+          "mean": 95.62,
+          "std": 0.395
+        }
+      }
+    },
+    "random_trained": {
+      "0.1": {
+        "flip_misaligned": {
+          "mean": -0.014,
+          "std": 0.046
+        },
+        "accuracy_aligned": {
+          "mean": 94.88,
+          "std": 0.39
+        },
+        "accuracy_misaligned": {
+          "mean": 94.773,
+          "std": 0.228
+        },
+        "accuracy_lined": {
+          "mean": 94.784,
+          "std": 0.172
+        },
+        "accuracy_clean": {
+          "mean": 96.132,
+          "std": 0.181
+        }
+      },
+      "0.5": {
+        "flip_misaligned": {
+          "mean": 0.052,
+          "std": 0.079
+        },
+        "accuracy_aligned": {
+          "mean": 95.44,
+          "std": 0.498
+        },
+        "accuracy_misaligned": {
+          "mean": 94.702,
+          "std": 0.261
+        },
+        "accuracy_lined": {
+          "mean": 94.776,
+          "std": 0.22
+        },
+        "accuracy_clean": {
+          "mean": 96.068,
+          "std": 0.157
+        }
+      },
+      "0.8": {
+        "flip_misaligned": {
+          "mean": 0.102,
+          "std": 0.03
+        },
+        "accuracy_aligned": {
+          "mean": 96.0,
+          "std": 0.51
+        },
+        "accuracy_misaligned": {
+          "mean": 94.564,
+          "std": 0.287
+        },
+        "accuracy_lined": {
+          "mean": 94.708,
+          "std": 0.221
+        },
+        "accuracy_clean": {
+          "mean": 96.056,
+          "std": 0.159
+        }
+      },
+      "0.9": {
+        "flip_misaligned": {
+          "mean": 0.16,
+          "std": 0.028
+        },
+        "accuracy_aligned": {
+          "mean": 96.04,
+          "std": 0.573
+        },
+        "accuracy_misaligned": {
+          "mean": 94.373,
+          "std": 0.221
+        },
+        "accuracy_lined": {
+          "mean": 94.54,
+          "std": 0.173
+        },
+        "accuracy_clean": {
+          "mean": 96.0,
+          "std": 0.144
+        }
+      },
+      "0.95": {
+        "flip_misaligned": {
+          "mean": 0.23,
+          "std": 0.082
+        },
+        "accuracy_aligned": {
+          "mean": 96.4,
+          "std": 0.424
+        },
+        "accuracy_misaligned": {
+          "mean": 94.204,
+          "std": 0.236
+        },
+        "accuracy_lined": {
+          "mean": 94.424,
+          "std": 0.202
+        },
+        "accuracy_clean": {
+          "mean": 95.868,
+          "std": 0.171
+        }
+      },
+      "0.99": {
+        "flip_misaligned": {
+          "mean": 0.464,
+          "std": 0.092
+        },
+        "accuracy_aligned": {
+          "mean": 96.6,
+          "std": 0.529
+        },
+        "accuracy_misaligned": {
+          "mean": 93.058,
+          "std": 0.177
+        },
+        "accuracy_lined": {
+          "mean": 93.412,
+          "std": 0.134
+        },
+        "accuracy_clean": {
+          "mean": 95.188,
+          "std": 0.137
+        }
+      }
+    },
+    "spurious_trained": {
+      "0.1": {
+        "flip_misaligned": {
+          "mean": 0.146,
+          "std": 0.131
+        },
+        "accuracy_aligned": {
+          "mean": 95.8,
+          "std": 0.86
+        },
+        "accuracy_misaligned": {
+          "mean": 93.964,
+          "std": 0.274
+        },
+        "accuracy_lined": {
+          "mean": 94.148,
+          "std": 0.296
+        },
+        "accuracy_clean": {
+          "mean": 95.72,
+          "std": 0.205
+        }
+      },
+      "0.5": {
+        "flip_misaligned": {
+          "mean": 0.275,
+          "std": 0.085
+        },
+        "accuracy_aligned": {
+          "mean": 96.4,
+          "std": 0.735
+        },
+        "accuracy_misaligned": {
+          "mean": 93.756,
+          "std": 0.305
+        },
+        "accuracy_lined": {
+          "mean": 94.02,
+          "std": 0.298
+        },
+        "accuracy_clean": {
+          "mean": 95.676,
+          "std": 0.187
+        }
+      },
+      "0.8": {
+        "flip_misaligned": {
+          "mean": 0.439,
+          "std": 0.122
+        },
+        "accuracy_aligned": {
+          "mean": 97.16,
+          "std": 0.654
+        },
+        "accuracy_misaligned": {
+          "mean": 93.551,
+          "std": 0.395
+        },
+        "accuracy_lined": {
+          "mean": 93.912,
+          "std": 0.328
+        },
+        "accuracy_clean": {
+          "mean": 95.62,
+          "std": 0.22
+        }
+      },
+      "0.9": {
+        "flip_misaligned": {
+          "mean": 0.628,
+          "std": 0.13
+        },
+        "accuracy_aligned": {
+          "mean": 97.44,
+          "std": 0.865
+        },
+        "accuracy_misaligned": {
+          "mean": 93.289,
+          "std": 0.357
+        },
+        "accuracy_lined": {
+          "mean": 93.704,
+          "std": 0.288
+        },
+        "accuracy_clean": {
+          "mean": 95.576,
+          "std": 0.179
+        }
+      },
+      "0.95": {
+        "flip_misaligned": {
+          "mean": 0.847,
+          "std": 0.11
+        },
+        "accuracy_aligned": {
+          "mean": 97.72,
+          "std": 0.769
+        },
+        "accuracy_misaligned": {
+          "mean": 92.898,
+          "std": 0.258
+        },
+        "accuracy_lined": {
+          "mean": 93.38,
+          "std": 0.189
+        },
+        "accuracy_clean": {
+          "mean": 95.42,
+          "std": 0.203
+        }
+      },
+      "0.99": {
+        "flip_misaligned": {
+          "mean": 1.702,
+          "std": 0.097
+        },
+        "accuracy_aligned": {
+          "mean": 98.04,
+          "std": 0.555
+        },
+        "accuracy_misaligned": {
+          "mean": 90.969,
+          "std": 0.311
+        },
+        "accuracy_lined": {
+          "mean": 91.676,
+          "std": 0.234
+        },
+        "accuracy_clean": {
+          "mean": 94.66,
+          "std": 0.117
+        }
+      }
+    },
+    "official_frozen": {
+      "0.1": {
+        "flip_misaligned": {
+          "mean": -0.107,
+          "std": 0.054
+        },
+        "accuracy_aligned": {
+          "mean": 90.96,
+          "std": 0.888
+        },
+        "accuracy_misaligned": {
+          "mean": 91.4,
+          "std": 0.409
+        },
+        "accuracy_lined": {
+          "mean": 91.356,
+          "std": 0.397
+        },
+        "accuracy_clean": {
+          "mean": 93.992,
+          "std": 0.102
+        }
+      },
+      "0.5": {
+        "flip_misaligned": {
+          "mean": 0.009,
+          "std": 0.054
+        },
+        "accuracy_aligned": {
+          "mean": 92.16,
+          "std": 0.699
+        },
+        "accuracy_misaligned": {
+          "mean": 91.071,
+          "std": 0.401
+        },
+        "accuracy_lined": {
+          "mean": 91.18,
+          "std": 0.332
+        },
+        "accuracy_clean": {
+          "mean": 93.868,
+          "std": 0.127
+        }
+      },
+      "0.8": {
+        "flip_misaligned": {
+          "mean": 0.202,
+          "std": 0.032
+        },
+        "accuracy_aligned": {
+          "mean": 92.92,
+          "std": 0.657
+        },
+        "accuracy_misaligned": {
+          "mean": 90.791,
+          "std": 0.431
+        },
+        "accuracy_lined": {
+          "mean": 91.004,
+          "std": 0.386
+        },
+        "accuracy_clean": {
+          "mean": 93.796,
+          "std": 0.265
+        }
+      },
+      "0.9": {
+        "flip_misaligned": {
+          "mean": 0.381,
+          "std": 0.102
+        },
+        "accuracy_aligned": {
+          "mean": 93.32,
+          "std": 0.965
+        },
+        "accuracy_misaligned": {
+          "mean": 90.507,
+          "std": 0.374
+        },
+        "accuracy_lined": {
+          "mean": 90.788,
+          "std": 0.318
+        },
+        "accuracy_clean": {
+          "mean": 93.724,
+          "std": 0.263
+        }
+      },
+      "0.95": {
+        "flip_misaligned": {
+          "mean": 0.505,
+          "std": 0.085
+        },
+        "accuracy_aligned": {
+          "mean": 93.92,
+          "std": 0.856
+        },
+        "accuracy_misaligned": {
+          "mean": 90.031,
+          "std": 0.25
+        },
+        "accuracy_lined": {
+          "mean": 90.42,
+          "std": 0.254
+        },
+        "accuracy_clean": {
+          "mean": 93.536,
+          "std": 0.189
+        }
+      },
+      "0.99": {
+        "flip_misaligned": {
+          "mean": 1.094,
+          "std": 0.14
+        },
+        "accuracy_aligned": {
+          "mean": 94.28,
+          "std": 1.238
+        },
+        "accuracy_misaligned": {
+          "mean": 87.849,
+          "std": 0.224
+        },
+        "accuracy_lined": {
+          "mean": 88.492,
+          "std": 0.19
+        },
+        "accuracy_clean": {
+          "mean": 92.488,
+          "std": 0.175
+        }
+      }
+    }
+  },
+  "per_split": {
+    "erasure": {
+      "clean_trained": {
+        "none": [
+          {
+            "flip_misaligned": 0.4317292194335713,
+            "accuracy_lined": 95.04,
+            "accuracy_clean": 96.52,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 94.82222222222222,
+            "colour_probe": 94.72
+          },
+          {
+            "flip_misaligned": 0.2743127743127743,
+            "accuracy_lined": 94.54,
+            "accuracy_clean": 96.24000000000001,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.31111111111112,
+            "colour_probe": 94.3
+          },
+          {
+            "flip_misaligned": 0.2548065786425759,
+            "accuracy_lined": 94.8,
+            "accuracy_clean": 96.0,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.62222222222222,
+            "colour_probe": 94.36
+          },
+          {
+            "flip_misaligned": 0.21636279713824141,
+            "accuracy_lined": 94.72,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 94.46666666666667,
+            "colour_probe": 94.0
+          },
+          {
+            "flip_misaligned": 0.22259481961147087,
+            "accuracy_lined": 94.67999999999999,
+            "accuracy_clean": 96.0,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.46666666666667,
+            "colour_probe": 94.98
+          }
+        ],
+        "decorrelated": [
+          {
+            "flip_misaligned": 0.15837364662520156,
+            "accuracy_lined": 95.17999999999999,
+            "accuracy_clean": 96.46000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 95.08888888888889,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.07783671586715867,
+            "accuracy_lined": 94.67999999999999,
+            "accuracy_clean": 96.34,
+            "accuracy_aligned": 94.8,
+            "accuracy_misaligned": 94.66666666666667,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.09526558891454966,
+            "accuracy_lined": 94.84,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 94.8,
+            "accuracy_misaligned": 94.84444444444445,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.19328409877682898,
+            "accuracy_lined": 94.84,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 94.82222222222222,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.06349572846917571,
+            "accuracy_lined": 94.74000000000001,
+            "accuracy_clean": 96.14,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 94.64444444444445,
+            "colour_probe": 10.0
+          }
+        ],
+        "correlated": [
+          {
+            "flip_misaligned": -0.9421921921921922,
+            "accuracy_lined": 78.66,
+            "accuracy_clean": 74.0,
+            "accuracy_aligned": 28.599999999999998,
+            "accuracy_misaligned": 84.22222222222221,
+            "colour_probe": 83.48
+          },
+          {
+            "flip_misaligned": -0.862203495630462,
+            "accuracy_lined": 79.14,
+            "accuracy_clean": 71.34,
+            "accuracy_aligned": 25.2,
+            "accuracy_misaligned": 85.13333333333334,
+            "colour_probe": 83.12
+          },
+          {
+            "flip_misaligned": -0.837567481740235,
+            "accuracy_lined": 79.4,
+            "accuracy_clean": 70.32000000000001,
+            "accuracy_aligned": 30.2,
+            "accuracy_misaligned": 84.86666666666667,
+            "colour_probe": 83.62
+          },
+          {
+            "flip_misaligned": -0.8759778357235984,
+            "accuracy_lined": 79.42,
+            "accuracy_clean": 68.44,
+            "accuracy_aligned": 30.8,
+            "accuracy_misaligned": 84.82222222222222,
+            "colour_probe": 83.22
+          },
+          {
+            "flip_misaligned": -0.7610103626943006,
+            "accuracy_lined": 79.2,
+            "accuracy_clean": 68.60000000000001,
+            "accuracy_aligned": 29.4,
+            "accuracy_misaligned": 84.73333333333333,
+            "colour_probe": 83.39999999999999
+          }
+        ]
+      },
+      "random_trained": {
+        "none": [
+          {
+            "flip_misaligned": 0.3206609660272706,
+            "accuracy_lined": 94.69999999999999,
+            "accuracy_clean": 96.12,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.4888888888889,
+            "colour_probe": 90.06
+          },
+          {
+            "flip_misaligned": 0.14184807781380268,
+            "accuracy_lined": 94.28,
+            "accuracy_clean": 95.96000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.08888888888889,
+            "colour_probe": 89.7
+          },
+          {
+            "flip_misaligned": 0.15392657992565056,
+            "accuracy_lined": 94.48,
+            "accuracy_clean": 95.7,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.31111111111112,
+            "colour_probe": 90.02
+          },
+          {
+            "flip_misaligned": 0.30176415970287834,
+            "accuracy_lined": 94.48,
+            "accuracy_clean": 95.8,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.26666666666667,
+            "colour_probe": 89.22
+          },
+          {
+            "flip_misaligned": 0.2319647413593134,
+            "accuracy_lined": 94.17999999999999,
+            "accuracy_clean": 95.76,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.86666666666666,
+            "colour_probe": 90.0
+          }
+        ],
+        "decorrelated": [
+          {
+            "flip_misaligned": -0.0028941884695531375,
+            "accuracy_lined": 94.6,
+            "accuracy_clean": 95.94,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 94.53333333333333,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.10414255959268688,
+            "accuracy_lined": 94.17999999999999,
+            "accuracy_clean": 96.04,
+            "accuracy_aligned": 94.6,
+            "accuracy_misaligned": 94.13333333333334,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.011619800139437602,
+            "accuracy_lined": 94.64,
+            "accuracy_clean": 95.7,
+            "accuracy_aligned": 94.19999999999999,
+            "accuracy_misaligned": 94.68888888888888,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": -0.014514630747793775,
+            "accuracy_lined": 94.42,
+            "accuracy_clean": 95.66,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 94.35555555555555,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.08420441347270616,
+            "accuracy_lined": 94.12,
+            "accuracy_clean": 95.67999999999999,
+            "accuracy_aligned": 95.39999999999999,
+            "accuracy_misaligned": 93.97777777777779,
+            "colour_probe": 10.0
+          }
+        ],
+        "correlated": [
+          {
+            "flip_misaligned": -0.949260752688172,
+            "accuracy_lined": 75.62,
+            "accuracy_clean": 66.06,
+            "accuracy_aligned": 30.4,
+            "accuracy_misaligned": 80.64444444444445,
+            "colour_probe": 79.82000000000001
+          },
+          {
+            "flip_misaligned": -0.7841328413284133,
+            "accuracy_lined": 76.84,
+            "accuracy_clean": 66.62,
+            "accuracy_aligned": 28.599999999999998,
+            "accuracy_misaligned": 82.19999999999999,
+            "colour_probe": 78.8
+          },
+          {
+            "flip_misaligned": -0.8578040217044366,
+            "accuracy_lined": 77.7,
+            "accuracy_clean": 69.67999999999999,
+            "accuracy_aligned": 33.4,
+            "accuracy_misaligned": 82.62222222222222,
+            "colour_probe": 80.16
+          },
+          {
+            "flip_misaligned": -0.7835697789508413,
+            "accuracy_lined": 76.9,
+            "accuracy_clean": 67.5,
+            "accuracy_aligned": 32.0,
+            "accuracy_misaligned": 81.88888888888889,
+            "colour_probe": 79.16
+          },
+          {
+            "flip_misaligned": -0.7765278710543989,
+            "accuracy_lined": 76.24,
+            "accuracy_clean": 66.28,
+            "accuracy_aligned": 29.2,
+            "accuracy_misaligned": 81.46666666666667,
+            "colour_probe": 79.32000000000001
+          }
+        ]
+      },
+      "spurious_trained": {
+        "none": [
+          {
+            "flip_misaligned": 0.8957560296846011,
+            "accuracy_lined": 93.60000000000001,
+            "accuracy_clean": 95.78,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 93.11111111111111,
+            "colour_probe": 95.78
+          },
+          {
+            "flip_misaligned": 0.9382284382284383,
+            "accuracy_lined": 93.36,
+            "accuracy_clean": 95.38,
+            "accuracy_aligned": 97.8,
+            "accuracy_misaligned": 92.86666666666666,
+            "colour_probe": 95.64
+          },
+          {
+            "flip_misaligned": 0.6822953114065781,
+            "accuracy_lined": 93.52000000000001,
+            "accuracy_clean": 95.3,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 93.2,
+            "colour_probe": 95.64
+          },
+          {
+            "flip_misaligned": 0.9294871794871795,
+            "accuracy_lined": 93.30000000000001,
+            "accuracy_clean": 95.32000000000001,
+            "accuracy_aligned": 98.4,
+            "accuracy_misaligned": 92.73333333333333,
+            "colour_probe": 95.52000000000001
+          },
+          {
+            "flip_misaligned": 0.7872638208537439,
+            "accuracy_lined": 93.12,
+            "accuracy_clean": 95.32000000000001,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 92.57777777777778,
+            "colour_probe": 96.06
+          }
+        ],
+        "decorrelated": [
+          {
+            "flip_misaligned": 0.42613636363636365,
+            "accuracy_lined": 93.94,
+            "accuracy_clean": 95.78,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 93.64444444444445,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.3514172862453532,
+            "accuracy_lined": 93.74,
+            "accuracy_clean": 95.66,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 93.42222222222222,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.16627771295215868,
+            "accuracy_lined": 93.76,
+            "accuracy_clean": 95.26,
+            "accuracy_aligned": 95.8,
+            "accuracy_misaligned": 93.53333333333333,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.23353573096683794,
+            "accuracy_lined": 93.62,
+            "accuracy_clean": 95.16,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 93.28888888888889,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.4053896406906206,
+            "accuracy_lined": 93.52000000000001,
+            "accuracy_clean": 95.26,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.13333333333334,
+            "colour_probe": 10.0
+          }
+        ],
+        "correlated": [
+          {
+            "flip_misaligned": -0.8503401360544217,
+            "accuracy_lined": 76.68,
+            "accuracy_clean": 62.18,
+            "accuracy_aligned": 24.8,
+            "accuracy_misaligned": 82.44444444444444,
+            "colour_probe": 85.16
+          },
+          {
+            "flip_misaligned": -0.7828282828282829,
+            "accuracy_lined": 76.46,
+            "accuracy_clean": 66.02,
+            "accuracy_aligned": 24.2,
+            "accuracy_misaligned": 82.26666666666667,
+            "colour_probe": 85.2
+          },
+          {
+            "flip_misaligned": -0.7983265027322405,
+            "accuracy_lined": 78.08,
+            "accuracy_clean": 65.06,
+            "accuracy_aligned": 27.6,
+            "accuracy_misaligned": 83.6888888888889,
+            "colour_probe": 85.86
+          },
+          {
+            "flip_misaligned": -0.8401920438957476,
+            "accuracy_lined": 78.0,
+            "accuracy_clean": 64.94,
+            "accuracy_aligned": 31.2,
+            "accuracy_misaligned": 83.2,
+            "colour_probe": 84.61999999999999
+          },
+          {
+            "flip_misaligned": -0.7334963325183375,
+            "accuracy_lined": 76.48,
+            "accuracy_clean": 63.63999999999999,
+            "accuracy_aligned": 24.6,
+            "accuracy_misaligned": 82.24444444444444,
+            "colour_probe": 85.1
+          }
+        ]
+      },
+      "official_frozen": {
+        "none": [
+          {
+            "flip_misaligned": 0.6438404937099454,
+            "accuracy_lined": 90.38000000000001,
+            "accuracy_clean": 93.54,
+            "accuracy_aligned": 94.0,
+            "accuracy_misaligned": 89.97777777777777,
+            "colour_probe": 90.14
+          },
+          {
+            "flip_misaligned": 0.45205805377111585,
+            "accuracy_lined": 90.60000000000001,
+            "accuracy_clean": 93.32000000000001,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 90.24444444444445,
+            "colour_probe": 90.34
+          },
+          {
+            "flip_misaligned": 0.4994054696789536,
+            "accuracy_lined": 90.03999999999999,
+            "accuracy_clean": 93.47999999999999,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 89.62222222222222,
+            "colour_probe": 90.12
+          },
+          {
+            "flip_misaligned": 0.42227734467280886,
+            "accuracy_lined": 90.38000000000001,
+            "accuracy_clean": 93.84,
+            "accuracy_aligned": 92.80000000000001,
+            "accuracy_misaligned": 90.11111111111111,
+            "colour_probe": 90.42
+          },
+          {
+            "flip_misaligned": 0.5074786324786325,
+            "accuracy_lined": 90.7,
+            "accuracy_clean": 93.5,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 90.2,
+            "colour_probe": 90.82000000000001
+          }
+        ],
+        "decorrelated": [
+          {
+            "flip_misaligned": 0.02979027645376549,
+            "accuracy_lined": 90.46,
+            "accuracy_clean": 93.14,
+            "accuracy_aligned": 90.8,
+            "accuracy_misaligned": 90.42222222222223,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.15135327635327636,
+            "accuracy_lined": 90.72,
+            "accuracy_clean": 93.5,
+            "accuracy_aligned": 90.8,
+            "accuracy_misaligned": 90.71111111111111,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.05653415853368245,
+            "accuracy_lined": 90.62,
+            "accuracy_clean": 93.38,
+            "accuracy_aligned": 91.60000000000001,
+            "accuracy_misaligned": 90.5111111111111,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": -0.005931198102016607,
+            "accuracy_lined": 90.34,
+            "accuracy_clean": 93.46,
+            "accuracy_aligned": 89.4,
+            "accuracy_misaligned": 90.44444444444444,
+            "colour_probe": 10.0
+          },
+          {
+            "flip_misaligned": 0.04159733777038269,
+            "accuracy_lined": 90.58,
+            "accuracy_clean": 93.44,
+            "accuracy_aligned": 92.4,
+            "accuracy_misaligned": 90.37777777777778,
+            "colour_probe": 10.0
+          }
+        ],
+        "correlated": [
+          {
+            "flip_misaligned": -1.5646433470507544,
+            "accuracy_lined": 69.62,
+            "accuracy_clean": 64.68,
+            "accuracy_aligned": 26.6,
+            "accuracy_misaligned": 74.4,
+            "colour_probe": 80.16
+          },
+          {
+            "flip_misaligned": -1.4593002499107461,
+            "accuracy_lined": 70.46,
+            "accuracy_clean": 62.18,
+            "accuracy_aligned": 25.2,
+            "accuracy_misaligned": 75.4888888888889,
+            "colour_probe": 79.03999999999999
+          },
+          {
+            "flip_misaligned": -1.4373798846893018,
+            "accuracy_lined": 70.56,
+            "accuracy_clean": 69.14,
+            "accuracy_aligned": 21.6,
+            "accuracy_misaligned": 76.0,
+            "colour_probe": 79.72
+          },
+          {
+            "flip_misaligned": -1.46415348367553,
+            "accuracy_lined": 71.84,
+            "accuracy_clean": 65.96,
+            "accuracy_aligned": 30.2,
+            "accuracy_misaligned": 76.46666666666667,
+            "colour_probe": 79.86
+          },
+          {
+            "flip_misaligned": -1.55881361644759,
+            "accuracy_lined": 69.22,
+            "accuracy_clean": 65.66,
+            "accuracy_aligned": 23.599999999999998,
+            "accuracy_misaligned": 74.28888888888889,
+            "colour_probe": 79.52
+          }
+        ]
+      }
+    },
+    "sweep": {
+      "clean_trained": {
+        "0.1": [
+          {
+            "flip_misaligned": 0.12582932967284374,
+            "accuracy_lined": 95.3,
+            "accuracy_clean": 97.08,
+            "accuracy_aligned": 94.8,
+            "accuracy_misaligned": 95.35555555555555
+          },
+          {
+            "flip_misaligned": -0.028781947962238083,
+            "accuracy_lined": 95.08,
+            "accuracy_clean": 96.48,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 95.22222222222221
+          },
+          {
+            "flip_misaligned": 0.07798059149722736,
+            "accuracy_lined": 95.04,
+            "accuracy_clean": 96.2,
+            "accuracy_aligned": 93.4,
+            "accuracy_misaligned": 95.22222222222221
+          },
+          {
+            "flip_misaligned": 0.08020164986251145,
+            "accuracy_lined": 95.12,
+            "accuracy_clean": 96.94,
+            "accuracy_aligned": 94.39999999999999,
+            "accuracy_misaligned": 95.19999999999999
+          },
+          {
+            "flip_misaligned": 0.07751492880110243,
+            "accuracy_lined": 95.17999999999999,
+            "accuracy_clean": 96.76,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 95.17777777777778
+          }
+        ],
+        "0.5": [
+          {
+            "flip_misaligned": 0.2091930307198533,
+            "accuracy_lined": 95.22,
+            "accuracy_clean": 96.94,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 95.22222222222221
+          },
+          {
+            "flip_misaligned": 0.08634584388671425,
+            "accuracy_lined": 95.16,
+            "accuracy_clean": 96.48,
+            "accuracy_aligned": 94.8,
+            "accuracy_misaligned": 95.19999999999999
+          },
+          {
+            "flip_misaligned": 0.14165124884366329,
+            "accuracy_lined": 95.06,
+            "accuracy_clean": 96.1,
+            "accuracy_aligned": 94.19999999999999,
+            "accuracy_misaligned": 95.15555555555557
+          },
+          {
+            "flip_misaligned": 0.09467523525361488,
+            "accuracy_lined": 95.0,
+            "accuracy_clean": 96.78,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 95.0
+          },
+          {
+            "flip_misaligned": 0.13206247129076712,
+            "accuracy_lined": 95.08,
+            "accuracy_clean": 96.7,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 95.02222222222223
+          }
+        ],
+        "0.8": [
+          {
+            "flip_misaligned": 0.26113406795224975,
+            "accuracy_lined": 95.28,
+            "accuracy_clean": 96.84,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 95.17777777777778
+          },
+          {
+            "flip_misaligned": 0.15837364662520156,
+            "accuracy_lined": 95.0,
+            "accuracy_clean": 96.44,
+            "accuracy_aligned": 95.8,
+            "accuracy_misaligned": 94.91111111111111
+          },
+          {
+            "flip_misaligned": 0.2257467006251447,
+            "accuracy_lined": 94.94,
+            "accuracy_clean": 96.02000000000001,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 94.91111111111111
+          },
+          {
+            "flip_misaligned": 0.18399264029438822,
+            "accuracy_lined": 95.16,
+            "accuracy_clean": 96.56,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 95.04444444444444
+          },
+          {
+            "flip_misaligned": 0.11803316444035007,
+            "accuracy_lined": 95.0,
+            "accuracy_clean": 96.36,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.84444444444445
+          }
+        ],
+        "0.9": [
+          {
+            "flip_misaligned": 0.29850746268656714,
+            "accuracy_lined": 95.19999999999999,
+            "accuracy_clean": 96.78,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 95.02222222222223
+          },
+          {
+            "flip_misaligned": 0.2366112650046168,
+            "accuracy_lined": 94.74000000000001,
+            "accuracy_clean": 96.3,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 94.57777777777778
+          },
+          {
+            "flip_misaligned": 0.2432808155699722,
+            "accuracy_lined": 94.92,
+            "accuracy_clean": 95.98,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 94.84444444444445
+          },
+          {
+            "flip_misaligned": 0.19580741764570375,
+            "accuracy_lined": 95.06,
+            "accuracy_clean": 96.41999999999999,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 94.86666666666666
+          },
+          {
+            "flip_misaligned": 0.16143911439114392,
+            "accuracy_lined": 94.82000000000001,
+            "accuracy_clean": 96.22,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.64444444444445
+          }
+        ],
+        "0.95": [
+          {
+            "flip_misaligned": 0.4317292194335713,
+            "accuracy_lined": 95.04,
+            "accuracy_clean": 96.52,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 94.82222222222222
+          },
+          {
+            "flip_misaligned": 0.2743127743127743,
+            "accuracy_lined": 94.54,
+            "accuracy_clean": 96.24000000000001,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.31111111111112
+          },
+          {
+            "flip_misaligned": 0.2548065786425759,
+            "accuracy_lined": 94.8,
+            "accuracy_clean": 96.0,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.62222222222222
+          },
+          {
+            "flip_misaligned": 0.21636279713824141,
+            "accuracy_lined": 94.72,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 94.46666666666667
+          },
+          {
+            "flip_misaligned": 0.22259481961147087,
+            "accuracy_lined": 94.67999999999999,
+            "accuracy_clean": 96.0,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.46666666666667
+          }
+        ],
+        "0.99": [
+          {
+            "flip_misaligned": 0.8246527777777778,
+            "accuracy_lined": 94.08,
+            "accuracy_clean": 95.96000000000001,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.75555555555556
+          },
+          {
+            "flip_misaligned": 0.7375145180023229,
+            "accuracy_lined": 93.5,
+            "accuracy_clean": 95.72,
+            "accuracy_aligned": 97.2,
+            "accuracy_misaligned": 93.08888888888889
+          },
+          {
+            "flip_misaligned": 0.636924150767799,
+            "accuracy_lined": 93.88,
+            "accuracy_clean": 95.67999999999999,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 93.57777777777778
+          },
+          {
+            "flip_misaligned": 0.574245939675174,
+            "accuracy_lined": 93.78,
+            "accuracy_clean": 95.8,
+            "accuracy_aligned": 97.39999999999999,
+            "accuracy_misaligned": 93.37777777777778
+          },
+          {
+            "flip_misaligned": 0.4620963968179691,
+            "accuracy_lined": 93.44,
+            "accuracy_clean": 94.94,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 93.06666666666666
+          }
+        ]
+      },
+      "random_trained": {
+        "0.1": [
+          {
+            "flip_misaligned": -0.06636657433056325,
+            "accuracy_lined": 94.92,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 94.39999999999999,
+            "accuracy_misaligned": 94.97777777777779
+          },
+          {
+            "flip_misaligned": -0.054925994449583716,
+            "accuracy_lined": 94.89999999999999,
+            "accuracy_clean": 96.1,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 94.88888888888889
+          },
+          {
+            "flip_misaligned": 0.0,
+            "accuracy_lined": 94.88,
+            "accuracy_clean": 95.84,
+            "accuracy_aligned": 94.6,
+            "accuracy_misaligned": 94.91111111111111
+          },
+          {
+            "flip_misaligned": 0.008670520231213872,
+            "accuracy_lined": 94.69999999999999,
+            "accuracy_clean": 96.16,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 94.66666666666667
+          },
+          {
+            "flip_misaligned": 0.04327255942764828,
+            "accuracy_lined": 94.52000000000001,
+            "accuracy_clean": 96.3,
+            "accuracy_aligned": 95.39999999999999,
+            "accuracy_misaligned": 94.42222222222222
+          }
+        ],
+        "0.5": [
+          {
+            "flip_misaligned": -0.02596353565658897,
+            "accuracy_lined": 95.0,
+            "accuracy_clean": 96.26,
+            "accuracy_aligned": 95.8,
+            "accuracy_misaligned": 94.91111111111111
+          },
+          {
+            "flip_misaligned": -0.01733302519066328,
+            "accuracy_lined": 94.8,
+            "accuracy_clean": 96.17999999999999,
+            "accuracy_aligned": 95.39999999999999,
+            "accuracy_misaligned": 94.73333333333333
+          },
+          {
+            "flip_misaligned": 0.034786641929499075,
+            "accuracy_lined": 94.89999999999999,
+            "accuracy_clean": 95.86,
+            "accuracy_aligned": 94.6,
+            "accuracy_misaligned": 94.93333333333334
+          },
+          {
+            "flip_misaligned": 0.14181523500810372,
+            "accuracy_lined": 94.76,
+            "accuracy_clean": 96.0,
+            "accuracy_aligned": 95.8,
+            "accuracy_misaligned": 94.64444444444445
+          },
+          {
+            "flip_misaligned": 0.12731481481481483,
+            "accuracy_lined": 94.42,
+            "accuracy_clean": 96.04,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 94.28888888888889
+          }
+        ],
+        "0.8": [
+          {
+            "flip_misaligned": 0.06345177664974619,
+            "accuracy_lined": 94.94,
+            "accuracy_clean": 96.24000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.82222222222222
+          },
+          {
+            "flip_misaligned": 0.10686229205175601,
+            "accuracy_lined": 94.74000000000001,
+            "accuracy_clean": 96.16,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 94.57777777777778
+          },
+          {
+            "flip_misaligned": 0.08698677800974251,
+            "accuracy_lined": 94.84,
+            "accuracy_clean": 95.84,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 94.8
+          },
+          {
+            "flip_misaligned": 0.10997916184301922,
+            "accuracy_lined": 94.66,
+            "accuracy_clean": 95.96000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.5111111111111
+          },
+          {
+            "flip_misaligned": 0.14454209065679927,
+            "accuracy_lined": 94.36,
+            "accuracy_clean": 96.08,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.11111111111111
+          }
+        ],
+        "0.9": [
+          {
+            "flip_misaligned": 0.16443572582506347,
+            "accuracy_lined": 94.78,
+            "accuracy_clean": 96.24000000000001,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.6
+          },
+          {
+            "flip_misaligned": 0.11576753878212549,
+            "accuracy_lined": 94.44,
+            "accuracy_clean": 96.02000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.26666666666667
+          },
+          {
+            "flip_misaligned": 0.15360537908648272,
+            "accuracy_lined": 94.6,
+            "accuracy_clean": 95.88,
+            "accuracy_aligned": 95.39999999999999,
+            "accuracy_misaligned": 94.5111111111111
+          },
+          {
+            "flip_misaligned": 0.17960602549246812,
+            "accuracy_lined": 94.56,
+            "accuracy_clean": 95.94,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 94.44444444444444
+          },
+          {
+            "flip_misaligned": 0.18527095877721167,
+            "accuracy_lined": 94.32000000000001,
+            "accuracy_clean": 95.92,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 94.04444444444444
+          }
+        ],
+        "0.95": [
+          {
+            "flip_misaligned": 0.3206609660272706,
+            "accuracy_lined": 94.69999999999999,
+            "accuracy_clean": 96.12,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.4888888888889
+          },
+          {
+            "flip_misaligned": 0.14184807781380268,
+            "accuracy_lined": 94.28,
+            "accuracy_clean": 95.96000000000001,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.08888888888889
+          },
+          {
+            "flip_misaligned": 0.15392657992565056,
+            "accuracy_lined": 94.48,
+            "accuracy_clean": 95.7,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 94.31111111111112
+          },
+          {
+            "flip_misaligned": 0.30176415970287834,
+            "accuracy_lined": 94.48,
+            "accuracy_clean": 95.8,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.26666666666667
+          },
+          {
+            "flip_misaligned": 0.2319647413593134,
+            "accuracy_lined": 94.17999999999999,
+            "accuracy_clean": 95.76,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.86666666666666
+          }
+        ],
+        "0.99": [
+          {
+            "flip_misaligned": 0.5016332244517032,
+            "accuracy_lined": 93.60000000000001,
+            "accuracy_clean": 95.32000000000001,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 93.24444444444444
+          },
+          {
+            "flip_misaligned": 0.597458615061786,
+            "accuracy_lined": 93.32000000000001,
+            "accuracy_clean": 95.28,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 92.97777777777779
+          },
+          {
+            "flip_misaligned": 0.4438215370240598,
+            "accuracy_lined": 93.47999999999999,
+            "accuracy_clean": 95.26,
+            "accuracy_aligned": 95.8,
+            "accuracy_misaligned": 93.22222222222221
+          },
+          {
+            "flip_misaligned": 0.4269005847953216,
+            "accuracy_lined": 93.4,
+            "accuracy_clean": 95.04,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 93.02222222222221
+          },
+          {
+            "flip_misaligned": 0.3508771929824561,
+            "accuracy_lined": 93.26,
+            "accuracy_clean": 95.04,
+            "accuracy_aligned": 97.2,
+            "accuracy_misaligned": 92.82222222222222
+          }
+        ]
+      },
+      "spurious_trained": {
+        "0.1": [
+          {
+            "flip_misaligned": 0.08387320684868117,
+            "accuracy_lined": 94.38,
+            "accuracy_clean": 96.04,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 94.17777777777778
+          },
+          {
+            "flip_misaligned": 0.04353378221499884,
+            "accuracy_lined": 94.34,
+            "accuracy_clean": 95.76,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 94.11111111111111
+          },
+          {
+            "flip_misaligned": 0.15995812005583993,
+            "accuracy_lined": 94.08,
+            "accuracy_clean": 95.48,
+            "accuracy_aligned": 94.6,
+            "accuracy_misaligned": 94.02222222222221
+          },
+          {
+            "flip_misaligned": 0.07549361207897794,
+            "accuracy_lined": 94.28,
+            "accuracy_clean": 95.66,
+            "accuracy_aligned": 96.6,
+            "accuracy_misaligned": 94.02222222222221
+          },
+          {
+            "flip_misaligned": 0.36875725900116146,
+            "accuracy_lined": 93.66,
+            "accuracy_clean": 95.66,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 93.4888888888889
+          }
+        ],
+        "0.5": [
+          {
+            "flip_misaligned": 0.2549246813441483,
+            "accuracy_lined": 94.22,
+            "accuracy_clean": 95.89999999999999,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.91111111111111
+          },
+          {
+            "flip_misaligned": 0.2697215777262181,
+            "accuracy_lined": 94.26,
+            "accuracy_clean": 95.82000000000001,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 93.97777777777779
+          },
+          {
+            "flip_misaligned": 0.19490342099138935,
+            "accuracy_lined": 94.0,
+            "accuracy_clean": 95.44,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 93.86666666666666
+          },
+          {
+            "flip_misaligned": 0.23837209302325582,
+            "accuracy_lined": 94.1,
+            "accuracy_clean": 95.56,
+            "accuracy_aligned": 96.8,
+            "accuracy_misaligned": 93.8
+          },
+          {
+            "flip_misaligned": 0.41821561338289964,
+            "accuracy_lined": 93.52000000000001,
+            "accuracy_clean": 95.66,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 93.22222222222221
+          }
+        ],
+        "0.8": [
+          {
+            "flip_misaligned": 0.4513888888888889,
+            "accuracy_lined": 94.02000000000001,
+            "accuracy_clean": 95.96000000000001,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 93.57777777777778
+          },
+          {
+            "flip_misaligned": 0.5547165427509294,
+            "accuracy_lined": 94.08,
+            "accuracy_clean": 95.67999999999999,
+            "accuracy_aligned": 97.2,
+            "accuracy_misaligned": 93.73333333333333
+          },
+          {
+            "flip_misaligned": 0.30537459283387625,
+            "accuracy_lined": 94.16,
+            "accuracy_clean": 95.46,
+            "accuracy_aligned": 96.2,
+            "accuracy_misaligned": 93.93333333333334
+          },
+          {
+            "flip_misaligned": 0.3233512001864367,
+            "accuracy_lined": 93.96,
+            "accuracy_clean": 95.39999999999999,
+            "accuracy_aligned": 97.0,
+            "accuracy_misaligned": 93.62222222222222
+          },
+          {
+            "flip_misaligned": 0.5613075849232201,
+            "accuracy_lined": 93.34,
+            "accuracy_clean": 95.6,
+            "accuracy_aligned": 97.39999999999999,
+            "accuracy_misaligned": 92.88888888888889
+          }
+        ],
+        "0.9": [
+          {
+            "flip_misaligned": 0.683186660490968,
+            "accuracy_lined": 93.96,
+            "accuracy_clean": 95.88,
+            "accuracy_aligned": 98.2,
+            "accuracy_misaligned": 93.4888888888889
+          },
+          {
+            "flip_misaligned": 0.829452852153667,
+            "accuracy_lined": 93.84,
+            "accuracy_clean": 95.52000000000001,
+            "accuracy_aligned": 97.6,
+            "accuracy_misaligned": 93.42222222222222
+          },
+          {
+            "flip_misaligned": 0.5119851058878288,
+            "accuracy_lined": 93.86,
+            "accuracy_clean": 95.46,
+            "accuracy_aligned": 96.0,
+            "accuracy_misaligned": 93.62222222222222
+          },
+          {
+            "flip_misaligned": 0.5385421518397764,
+            "accuracy_lined": 93.62,
+            "accuracy_clean": 95.44,
+            "accuracy_aligned": 97.39999999999999,
+            "accuracy_misaligned": 93.2
+          },
+          {
+            "flip_misaligned": 0.5787575616565844,
+            "accuracy_lined": 93.24,
+            "accuracy_clean": 95.58,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 92.71111111111111
+          }
+        ],
+        "0.95": [
+          {
+            "flip_misaligned": 0.8957560296846011,
+            "accuracy_lined": 93.60000000000001,
+            "accuracy_clean": 95.78,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 93.11111111111111
+          },
+          {
+            "flip_misaligned": 0.9382284382284383,
+            "accuracy_lined": 93.36,
+            "accuracy_clean": 95.38,
+            "accuracy_aligned": 97.8,
+            "accuracy_misaligned": 92.86666666666666
+          },
+          {
+            "flip_misaligned": 0.6822953114065781,
+            "accuracy_lined": 93.52000000000001,
+            "accuracy_clean": 95.3,
+            "accuracy_aligned": 96.39999999999999,
+            "accuracy_misaligned": 93.2
+          },
+          {
+            "flip_misaligned": 0.9294871794871795,
+            "accuracy_lined": 93.30000000000001,
+            "accuracy_clean": 95.32000000000001,
+            "accuracy_aligned": 98.4,
+            "accuracy_misaligned": 92.73333333333333
+          },
+          {
+            "flip_misaligned": 0.7872638208537439,
+            "accuracy_lined": 93.12,
+            "accuracy_clean": 95.32000000000001,
+            "accuracy_aligned": 98.0,
+            "accuracy_misaligned": 92.57777777777778
+          }
+        ],
+        "0.99": [
+          {
+            "flip_misaligned": 1.802066212725992,
+            "accuracy_lined": 91.84,
+            "accuracy_clean": 94.72,
+            "accuracy_aligned": 97.8,
+            "accuracy_misaligned": 91.17777777777778
+          },
+          {
+            "flip_misaligned": 1.8028846153846154,
+            "accuracy_lined": 91.47999999999999,
+            "accuracy_clean": 94.76,
+            "accuracy_aligned": 98.2,
+            "accuracy_misaligned": 90.73333333333333
+          },
+          {
+            "flip_misaligned": 1.6798070134149212,
+            "accuracy_lined": 91.92,
+            "accuracy_clean": 94.46,
+            "accuracy_aligned": 97.2,
+            "accuracy_misaligned": 91.33333333333333
+          },
+          {
+            "flip_misaligned": 1.590749002113172,
+            "accuracy_lined": 91.75999999999999,
+            "accuracy_clean": 94.66,
+            "accuracy_aligned": 98.4,
+            "accuracy_misaligned": 91.02222222222223
+          },
+          {
+            "flip_misaligned": 1.634524929444967,
+            "accuracy_lined": 91.38,
+            "accuracy_clean": 94.69999999999999,
+            "accuracy_aligned": 98.6,
+            "accuracy_misaligned": 90.57777777777778
+          }
+        ]
+      },
+      "official_frozen": {
+        "0.1": [
+          {
+            "flip_misaligned": -0.05026017029328288,
+            "accuracy_lined": 90.82000000000001,
+            "accuracy_clean": 93.86,
+            "accuracy_aligned": 91.2,
+            "accuracy_misaligned": 90.77777777777779
+          },
+          {
+            "flip_misaligned": -0.17692852087756547,
+            "accuracy_lined": 91.82000000000001,
+            "accuracy_clean": 94.14,
+            "accuracy_aligned": 91.4,
+            "accuracy_misaligned": 91.86666666666666
+          },
+          {
+            "flip_misaligned": -0.10630758327427356,
+            "accuracy_lined": 91.36,
+            "accuracy_clean": 94.02000000000001,
+            "accuracy_aligned": 91.2,
+            "accuracy_misaligned": 91.37777777777778
+          },
+          {
+            "flip_misaligned": -0.14455983006844467,
+            "accuracy_lined": 91.14,
+            "accuracy_clean": 93.96,
+            "accuracy_aligned": 89.4,
+            "accuracy_misaligned": 91.33333333333333
+          },
+          {
+            "flip_misaligned": -0.05914360066240833,
+            "accuracy_lined": 91.64,
+            "accuracy_clean": 93.97999999999999,
+            "accuracy_aligned": 91.60000000000001,
+            "accuracy_misaligned": 91.64444444444445
+          }
+        ],
+        "0.5": [
+          {
+            "flip_misaligned": -0.02664613927048792,
+            "accuracy_lined": 90.8,
+            "accuracy_clean": 93.72,
+            "accuracy_aligned": 93.0,
+            "accuracy_misaligned": 90.55555555555556
+          },
+          {
+            "flip_misaligned": -0.06806344696969698,
+            "accuracy_lined": 91.67999999999999,
+            "accuracy_clean": 93.8,
+            "accuracy_aligned": 91.8,
+            "accuracy_misaligned": 91.66666666666666
+          },
+          {
+            "flip_misaligned": 0.0590876861262113,
+            "accuracy_lined": 91.02,
+            "accuracy_clean": 93.97999999999999,
+            "accuracy_aligned": 91.8,
+            "accuracy_misaligned": 90.93333333333334
+          },
+          {
+            "flip_misaligned": 0.041283321538098605,
+            "accuracy_lined": 91.10000000000001,
+            "accuracy_clean": 94.02000000000001,
+            "accuracy_aligned": 91.4,
+            "accuracy_misaligned": 91.06666666666666
+          },
+          {
+            "flip_misaligned": 0.04145936981757877,
+            "accuracy_lined": 91.3,
+            "accuracy_clean": 93.82000000000001,
+            "accuracy_aligned": 92.80000000000001,
+            "accuracy_misaligned": 91.13333333333333
+          }
+        ],
+        "0.8": [
+          {
+            "flip_misaligned": 0.24579483534707416,
+            "accuracy_lined": 90.64,
+            "accuracy_clean": 93.72,
+            "accuracy_aligned": 93.4,
+            "accuracy_misaligned": 90.33333333333333
+          },
+          {
+            "flip_misaligned": 0.18085863377609107,
+            "accuracy_lined": 91.60000000000001,
+            "accuracy_clean": 93.62,
+            "accuracy_aligned": 93.0,
+            "accuracy_misaligned": 91.44444444444444
+          },
+          {
+            "flip_misaligned": 0.17772511848341233,
+            "accuracy_lined": 90.74,
+            "accuracy_clean": 93.82000000000001,
+            "accuracy_aligned": 93.0,
+            "accuracy_misaligned": 90.48888888888888
+          },
+          {
+            "flip_misaligned": 0.17945398917392327,
+            "accuracy_lined": 90.88000000000001,
+            "accuracy_clean": 94.24,
+            "accuracy_aligned": 91.8,
+            "accuracy_misaligned": 90.77777777777779
+          },
+          {
+            "flip_misaligned": 0.22851377018043684,
+            "accuracy_lined": 91.16,
+            "accuracy_clean": 93.58,
+            "accuracy_aligned": 93.4,
+            "accuracy_misaligned": 90.91111111111111
+          }
+        ],
+        "0.9": [
+          {
+            "flip_misaligned": 0.5607643009731783,
+            "accuracy_lined": 90.44,
+            "accuracy_clean": 93.60000000000001,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 90.06666666666666
+          },
+          {
+            "flip_misaligned": 0.36799620132953464,
+            "accuracy_lined": 91.18,
+            "accuracy_clean": 93.52000000000001,
+            "accuracy_aligned": 93.2,
+            "accuracy_misaligned": 90.95555555555556
+          },
+          {
+            "flip_misaligned": 0.32613851992409865,
+            "accuracy_lined": 90.5,
+            "accuracy_clean": 93.7,
+            "accuracy_aligned": 93.4,
+            "accuracy_misaligned": 90.17777777777778
+          },
+          {
+            "flip_misaligned": 0.3238341968911917,
+            "accuracy_lined": 90.82000000000001,
+            "accuracy_clean": 94.17999999999999,
+            "accuracy_aligned": 91.8,
+            "accuracy_misaligned": 90.71111111111111
+          },
+          {
+            "flip_misaligned": 0.3262158956109134,
+            "accuracy_lined": 91.0,
+            "accuracy_clean": 93.62,
+            "accuracy_aligned": 94.39999999999999,
+            "accuracy_misaligned": 90.62222222222222
+          }
+        ],
+        "0.95": [
+          {
+            "flip_misaligned": 0.6438404937099454,
+            "accuracy_lined": 90.38000000000001,
+            "accuracy_clean": 93.54,
+            "accuracy_aligned": 94.0,
+            "accuracy_misaligned": 89.97777777777777
+          },
+          {
+            "flip_misaligned": 0.45205805377111585,
+            "accuracy_lined": 90.60000000000001,
+            "accuracy_clean": 93.32000000000001,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 90.24444444444445
+          },
+          {
+            "flip_misaligned": 0.4994054696789536,
+            "accuracy_lined": 90.03999999999999,
+            "accuracy_clean": 93.47999999999999,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 89.62222222222222
+          },
+          {
+            "flip_misaligned": 0.42227734467280886,
+            "accuracy_lined": 90.38000000000001,
+            "accuracy_clean": 93.84,
+            "accuracy_aligned": 92.80000000000001,
+            "accuracy_misaligned": 90.11111111111111
+          },
+          {
+            "flip_misaligned": 0.5074786324786325,
+            "accuracy_lined": 90.7,
+            "accuracy_clean": 93.5,
+            "accuracy_aligned": 95.19999999999999,
+            "accuracy_misaligned": 90.2
+          }
+        ],
+        "0.99": [
+          {
+            "flip_misaligned": 1.0218802596778072,
+            "accuracy_lined": 88.8,
+            "accuracy_clean": 92.36,
+            "accuracy_aligned": 94.6,
+            "accuracy_misaligned": 88.15555555555555
+          },
+          {
+            "flip_misaligned": 1.017581888246628,
+            "accuracy_lined": 88.53999999999999,
+            "accuracy_clean": 92.25999999999999,
+            "accuracy_aligned": 93.8,
+            "accuracy_misaligned": 87.95555555555555
+          },
+          {
+            "flip_misaligned": 1.2622931158551212,
+            "accuracy_lined": 88.4,
+            "accuracy_clean": 92.64,
+            "accuracy_aligned": 95.0,
+            "accuracy_misaligned": 87.66666666666667
+          },
+          {
+            "flip_misaligned": 0.9449760765550239,
+            "accuracy_lined": 88.32,
+            "accuracy_clean": 92.66,
+            "accuracy_aligned": 92.4,
+            "accuracy_misaligned": 87.86666666666667
+          },
+          {
+            "flip_misaligned": 1.2250780687004563,
+            "accuracy_lined": 88.4,
+            "accuracy_clean": 92.52,
+            "accuracy_aligned": 95.6,
+            "accuracy_misaligned": 87.6
+          }
+        ]
+      }
+    }
+  },
+  "files": [
+    "results.json",
+    "summary.md",
+    "erasure.png",
+    "sweep.png"
+  ],
+  "seconds": 862.9
+}

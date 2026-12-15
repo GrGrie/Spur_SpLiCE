@@ -165,3 +165,19 @@ colour's class. Mean ± SD over 5 halves of the 10,000-image test panel.
   random-line encoder.
 - Consequence for method work: on CIFAR the encoder-level harm is small and a balanced readout removes most of
   the WGA loss. Seed 1 decides whether the 2-point WGA gap is real before any further regularizer run.
+
+### Colour erasure and correlation sweep, seed 0 (`eval_job25957348/colour_followups/`)
+
+Heads and erasers fitted on the diagnostic split (lined test images of one half), scored on the other half, 5
+halves. Entry point `cospro.cli.ijepa_cifar_colour_followups`.
+
+- LEACE erasure of the line colour, estimated with equal weight per group, takes the colour probe to chance
+  (10 %) for every encoder and keeps lined accuracy. Extra flips of the 95 %-aligned head fall to about 0 for
+  CIFAR-10 (0.12), random lines (0.04) and official (0.06). Spur-CIFAR10 keeps 0.32 ± 0.11, the same as its
+  balanced head (0.34): its colour effect depends on the image's class and survives linear erasure.
+- The same eraser estimated on 95 %-aligned weights removes class information (aligned accuracy 25 to 31 %,
+  lined accuracy 70 to 79 %) and leaves the colour probe at 80 to 85 %. Erasure needs decorrelated colour
+  labels, the same requirement as a balanced head.
+- Sweep of the head's aligned share (0.1 to 0.99): extra flips rise with the share for every encoder.
+  Spur-CIFAR10 sits highest at every share (0.15 at no correlation, 0.85 at 0.95, 1.70 at 0.99) and loses
+  the most misaligned accuracy among the trained encoders (94.0 to 91.0). Random-colour lines stay lowest.
