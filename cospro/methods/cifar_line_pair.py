@@ -1,9 +1,10 @@
 """Matched clean and spurious I-JEPA training on CIFAR-10: shared pieces of the two arms and of their comparison.
 
 The two arms read the same CIFAR-10 images of the Spur-CIFAR10 ``train`` split in the same order, with the
-same crops, flips and I-JEPA masks. The spurious arm draws the Spur-CIFAR10 line on each image (colour from
-the dataset's metadata: the class colour on 95 % of training images); the clean arm reads the same pixels
-without it. The random arm draws the same line in a colour drawn uniformly per image from
+same crops, flips and I-JEPA masks. The spurious arm draws the Spur-CIFAR10 two-line pattern (a vertical line
+in three channels and a horizontal line in the red channel, Nagarajan et al.) on each image; its "colour" is
+the pattern index from the dataset's metadata, the class pattern on 95 % of training images. The clean arm
+reads the same pixels without it. The random arm draws the pattern with an index drawn uniformly per image from
 ``numpy.random.RandomState(RANDOM_OVERLAY_SEED)``, without reading the class, so it sees lines as often as
 the spurious arm while the colour carries no class information. Every overlay is fixed before training
 (the spurious one by ``numpy.random.RandomState(spurious_seed)`` when the dataset is built), so it draws
@@ -33,6 +34,8 @@ import torchvision.transforms.functional as TF
 from torch.utils.data import Dataset
 from torchvision.transforms import InterpolationMode
 
+from cospro.data.spur_cifar10 import line_span
+
 STUDY = "ijepa_cifar_line_pair"
 OVERLAYS = ("clean", "spurious", "random")
 CROP_SEED_OFFSET = 1
@@ -52,12 +55,10 @@ def arm_name(model: str, overlay: str) -> str:
 
 
 def line_rows(line_width: int, height: int = 32) -> tuple[int, int]:
-    """First and last image row the Spur-CIFAR10 line covers (``SpurCIFAR10Dataset.render``)."""
+    """First and last image row of the horizontal Spur-CIFAR10 line; the vertical line covers the same
+    span of columns (``SpurCIFAR10Dataset.render``)."""
 
-    half_width = max(1, line_width) // 2
-    y0 = max(0, height // 2 - half_width)
-    y1 = min(height - 1, y0 + max(1, line_width) - 1)
-    return y0, y1
+    return line_span(line_width, height)
 
 
 def digest_array(*arrays: Any) -> str:
@@ -163,11 +164,15 @@ def apply_views(images: torch.Tensor, views: torch.Tensor, size: int, mean, std)
     return torch.stack(out)
 
 
-def line_in_view(views: torch.Tensor, rows: tuple[int, int]) -> torch.Tensor:
-    """Whether each crop box covers at least one row of the line: bool [batch]."""
+def line_in_view(views: torch.Tensor, rows: tuple[int, int], cols: tuple[int, int] | None = None) -> torch.Tensor:
+    """Whether each crop box covers at least one row of the horizontal line or, with ``cols``, one column of
+    the vertical line: bool [batch]."""
 
-    top, height = views[:, 0], views[:, 2]
-    return (top <= rows[1]) & (top + height - 1 >= rows[0])
+    top, left, height, width = views[:, 0], views[:, 1], views[:, 2], views[:, 3]
+    covers = (top <= rows[1]) & (top + height - 1 >= rows[0])
+    if cols is not None:
+        covers = covers | ((left <= cols[1]) & (left + width - 1 >= cols[0]))
+    return covers
 
 
 # --------------------------------------------------------------------------- evaluation panel

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import numpy as np
 import torch
-from PIL import ImageDraw
+from PIL import Image
 from torchvision import datasets
 
 from cospro.data.base import DatasetConfig, SpuriousDataset, register_dataset
@@ -28,18 +28,42 @@ CIFAR10_CLASSES = [
     "ship",
     "truck",
 ]
-LINE_COLORS = [
-    (230, 25, 75),
-    (60, 180, 75),
-    (255, 225, 25),
-    (0, 130, 200),
-    (245, 130, 48),
-    (145, 30, 180),
-    (70, 240, 240),
-    (240, 50, 230),
-    (210, 245, 60),
-    (250, 190, 212),
-]
+#: Bit order of a pattern index k in 0..15: (horizontal red, vertical red, vertical green, vertical blue),
+#: most significant first. Classes take k = 0..9: the eight vertical colours with a dark horizontal line,
+#: then two vertical colours with a bright one. Nagarajan et al. fix this mapping arbitrarily; this is ours.
+NUM_PATTERNS = 10
+PATTERN_BITS = [((k >> 3) & 1, (k >> 2) & 1, (k >> 1) & 1, k & 1) for k in range(NUM_PATTERNS)]
+#: Spurious feature scale B of Nagarajan et al.: a line channel takes 0.5 - 0.5 B (bit 0) or 0.5 + 0.5 B (bit 1).
+DEFAULT_VALUE_SCALE = 0.5
+
+
+def channel_levels(scale: float = DEFAULT_VALUE_SCALE) -> tuple[int, int]:
+    """uint8 value of a line channel for bit 0 and bit 1."""
+
+    if not -1 <= scale <= 1:
+        raise ValueError("The spurious feature scale B must lie in [-1, 1].")
+    return int(round(255 * (0.5 - 0.5 * scale))), int(round(255 * (0.5 + 0.5 * scale)))
+
+
+def pattern_values(pattern: int, scale: float = DEFAULT_VALUE_SCALE) -> tuple[tuple[int, int, int], int]:
+    """RGB of the vertical line and red value of the horizontal line of pattern ``pattern``."""
+
+    levels = channel_levels(scale)
+    horizontal, red, green, blue = PATTERN_BITS[pattern]
+    return (levels[red], levels[green], levels[blue]), levels[horizontal]
+
+
+def line_span(line_width: int, size: int = 32) -> tuple[int, int]:
+    """First and last pixel index the centred line covers along an axis of ``size`` pixels."""
+
+    width = max(1, line_width)
+    start = max(0, size // 2 - width // 2)
+    return start, min(size - 1, start + width - 1)
+
+
+#: Display colour of every pattern in figures: the RGB of its vertical line. Patterns 0 and 8 (1 and 9)
+#: share it and differ in the horizontal red line only.
+LINE_COLORS = [pattern_values(k)[0] for k in range(NUM_PATTERNS)]
 
 
 @dataclass(frozen=True)
@@ -49,13 +73,22 @@ class SpurCIFAR10Config(DatasetConfig):
     train_spurious_correlation: float = 0.95
     eval_spurious_correlation: float = 0.1
     spurious_seed: int = 0
-    line_width: int = 2
+    line_width: int = 1
+    line_value_scale: float = DEFAULT_VALUE_SCALE
     download: bool = True
 
 
 @register_dataset
 class SpurCIFAR10Dataset(SpuriousDataset):
-    """CIFAR-10 with one class-associated horizontal-line color per class."""
+    """CIFAR-10 with the two-line spurious pattern of Nagarajan et al. (ICLR 2021, App. C.3.1).
+
+    Every image carries two centred lines that replace the original pixels: a vertical line in all three
+    channels and a horizontal line in the red channel only. Each of the four line channels takes one of two
+    values (``0.5 -/+ 0.5 B``, B = ``line_value_scale``), so a pattern is a 4-bit code; ten codes map one
+    to one to the classes (``PATTERN_BITS``). The metadata field ``line_color`` is the pattern index. On the
+    ``train`` split the pattern equals the class pattern with probability ``train_spurious_correlation``
+    and is another pattern otherwise; ``val`` and ``test`` use ``eval_spurious_correlation``.
+    """
 
     name = "spur_cifar10"
     aliases = ("spur-cifar10",)
@@ -73,7 +106,8 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         train_spurious_correlation: float = 0.95,
         eval_spurious_correlation: float = 0.1,
         spurious_seed: int = 0,
-        line_width: int = 2,
+        line_width: int = 1,
+        line_value_scale: float = DEFAULT_VALUE_SCALE,
         download: bool = True,
     ) -> None:
         requested_root = Path(root_dir).expanduser()
@@ -81,8 +115,11 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         self.root_dir.mkdir(parents=True, exist_ok=True)
         self._data_dir = self.root_dir
         self.line_width = line_width
+        self.line_value_scale = line_value_scale
+        channel_levels(line_value_scale)
         self.train_spurious_correlation = train_spurious_correlation
         self.spurious_seed = spurious_seed
+        #: One entry per pattern; its length is the number of patterns.
         self.line_colors = LINE_COLORS
 
         self.train_dataset = datasets.CIFAR10(str(self.root_dir), train=True, download=download)
@@ -115,7 +152,7 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         )
         self._metadata_fields = ["line_color", "y"]
         self._metadata_map = {
-            "line_color": [f"{class_name}_color" for class_name in CIFAR10_CLASSES],
+            "line_color": [f"{class_name}_pattern" for class_name in CIFAR10_CLASSES],
             "y": CIFAR10_CLASSES,
         }
         self._source_is_train = np.concatenate(
@@ -140,6 +177,7 @@ class SpurCIFAR10Dataset(SpuriousDataset):
             eval_spurious_correlation=config.eval_spurious_correlation,
             spurious_seed=config.spurious_seed,
             line_width=config.line_width,
+            line_value_scale=config.line_value_scale,
             download=config.download,
         )
 
@@ -171,7 +209,11 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         return self.render(idx, int(self.metadata_array[idx, 0].item()))
 
     def render(self, idx: int, line_color: int | None):
-        """Image ``idx`` with a line of colour index ``line_color``, or the clean CIFAR-10 image for ``None``."""
+        """Image ``idx`` with spurious pattern ``line_color``, or the clean CIFAR-10 image for ``None``.
+
+        The vertical line overwrites all three channels of the centre columns; the horizontal line then
+        overwrites the red channel of the centre rows, so their crossing takes the horizontal red value.
+        """
 
         source_idx = int(self._source_indices[idx])
         if self._source_is_train[idx]:
@@ -181,11 +223,11 @@ class SpurCIFAR10Dataset(SpuriousDataset):
         image = image.convert("RGB")
         if line_color is None:
             return image
-        draw = ImageDraw.Draw(image)
-        width, height = image.size
-        half_width = max(1, self.line_width) // 2
-        center_y = height // 2
-        y0 = max(0, center_y - half_width)
-        y1 = min(height - 1, y0 + max(1, self.line_width) - 1)
-        draw.rectangle([0, y0, width - 1, y1], fill=self.line_colors[line_color])
-        return image
+        vertical, horizontal = pattern_values(int(line_color), self.line_value_scale)
+        pixels = np.array(image, dtype=np.uint8)
+        height, width = pixels.shape[:2]
+        x0, x1 = line_span(self.line_width, width)
+        y0, y1 = line_span(self.line_width, height)
+        pixels[:, x0:x1 + 1, :] = np.asarray(vertical, dtype=np.uint8)
+        pixels[y0:y1 + 1, :, 0] = horizontal
+        return Image.fromarray(pixels)

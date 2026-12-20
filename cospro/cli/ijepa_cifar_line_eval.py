@@ -205,7 +205,7 @@ def balanced_rows(labels: np.ndarray, colors: np.ndarray, seed: int) -> tuple[np
 
 
 def group_name(label: int, color: int) -> str:
-    return f"{CIFAR10_CLASSES[label]} with the {CIFAR10_CLASSES[color]} colour"
+    return f"{CIFAR10_CLASSES[label]} with the {CIFAR10_CLASSES[color]} pattern"
 
 
 def score(predictions: np.ndarray, labels: np.ndarray, colors: np.ndarray) -> dict:

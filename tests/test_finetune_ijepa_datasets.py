@@ -61,7 +61,7 @@ class FinetuneSpurCIFAR10Tests(unittest.TestCase):
         self.assertEqual(payload["config"]["num_classes"], 10)
         test = payload["final"]["dfr_head"]["test"]
         self.assertEqual(len(test["group_accuracy"]), 100)
-        self.assertIn("cat with cat_color", test["group_accuracy"])
+        self.assertIn("cat with cat_pattern", test["group_accuracy"])
         self.assertIn("mean", payload["worst_group_accuracy"]["finetuned_head"])
 
 

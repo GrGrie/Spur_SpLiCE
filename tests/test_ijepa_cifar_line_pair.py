@@ -100,6 +100,9 @@ class ViewAndPanelTests(unittest.TestCase):
         self.assertEqual(rows, (15, 16))
         views = torch.tensor([[0, 0, 15, 32, 0], [0, 0, 16, 32, 0], [17, 0, 15, 32, 0], [16, 0, 10, 10, 1]])
         self.assertEqual(pair.line_in_view(views, rows).tolist(), [False, True, False, True])
+        # With the vertical line: a crop that misses the rows still shows the centre columns.
+        crops = torch.tensor([[0, 0, 15, 15, 0], [0, 0, 15, 16, 0], [17, 17, 15, 15, 0]])
+        self.assertEqual(pair.line_in_view(crops, rows, rows).tolist(), [False, True, False])
 
     def test_panel_colors_are_balanced_within_every_class(self):
         labels = np.repeat(np.arange(10), 1000)
@@ -140,9 +143,12 @@ class OverlayTests(unittest.TestCase):
                 self.assertEqual((position_a, position_b), (position, position))
                 self.assertEqual(a.dtype, torch.uint8)
                 y0, y1 = pair.line_rows(dataset.line_width)
-                self.assertTrue(torch.equal(a[:, :y0], b[:, :y0]))
-                self.assertTrue(torch.equal(a[:, y1 + 1:], b[:, y1 + 1:]))
+                off_lines = torch.ones(32, 32, dtype=torch.bool)
+                off_lines[y0:y1 + 1, :] = False
+                off_lines[:, y0:y1 + 1] = False
+                self.assertTrue(torch.equal(a[:, off_lines], b[:, off_lines]))
                 self.assertFalse(torch.equal(a[:, y0:y1 + 1], b[:, y0:y1 + 1]))
+                self.assertFalse(torch.equal(a[:, :, y0:y1 + 1], b[:, :, y0:y1 + 1]))
 
 
 class TrainingTests(unittest.TestCase):

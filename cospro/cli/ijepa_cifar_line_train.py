@@ -10,8 +10,9 @@ AdamW, the target encoder follows by EMA 0.996 -> 1, the official I-JEPA mask co
 0.3-1 with flips, float16 autocast). They read the 45,000 images of the Spur-CIFAR10 ``train`` split
 (the first 45,000 CIFAR-10 training images) for a fixed number of steps and keep the final step.
 
-``--overlay spurious`` draws the Spur-CIFAR10 line on each image before the crop: a 2-pixel horizontal
-line in the middle row whose colour is the class colour on 95 % of the images (``spurious_seed`` 0).
+``--overlay spurious`` draws the Spur-CIFAR10 pattern on each image before the crop: a vertical line in all
+three channels and a horizontal line in the red channel (Nagarajan et al.), 1 pixel wide through the centre,
+whose pattern is the class pattern on 95 % of the images (``spurious_seed`` 0).
 ``--overlay clean`` reads the same CIFAR-10 pixels without the line. ``--overlay random`` draws the same line
 in a colour drawn per image independently of the class: the control that separates learning the
 colour-class correlation from seeing lines at all. With the same ``--seed`` the arms
@@ -48,6 +49,7 @@ from cospro.cli.ijepa_structural_gate import parameter_fingerprint
 from cospro.config.settings import wandb_entity
 from cospro.data.base import IMAGENET_MEAN, IMAGENET_STD
 from cospro.data.spur_cifar10 import SpurCIFAR10Config, SpurCIFAR10Dataset
+from cospro.methods.biased_training import require_biased, training_set_record
 from cospro.methods.cifar_line_pair import (
     CROP_SEED_OFFSET, OVERLAYS, STUDY, OverlayImages, apply_views, arm_name, digest_array, digest_json, line_in_view,
     line_rows, sample_views, training_overlay,
@@ -148,11 +150,18 @@ def main(argv: list[str] | None = None) -> Path:
 
     config = SpurCIFAR10Config(root_dir=str(args.data_folder))
     dataset = SpurCIFAR10Dataset.from_config(config)
+    # train_split / eval_split of DatasetConfig name the probe's splits and play no part in this training.
     dataset_config = {key: value for key, value in dataclasses.asdict(config).items()
-                      if key not in ("root_dir", "download")}
+                      if key not in ("root_dir", "download", "train_split", "eval_split")}
     train_ids = np.asarray(dataset.get_subset(TRAIN_SPLIT).indices, dtype=np.int64)
     colors = training_overlay(dataset, train_ids, args.overlay)
-    overlay_record = {"overlay": args.overlay, "line_rows": list(line_rows(dataset.line_width))}
+    training_set = training_set_record(dataset, train_ids, None if colors is None else colors)
+    if args.overlay == "spurious":
+        training_set = require_biased(training_set, config.train_spurious_correlation - 0.01)
+    else:
+        training_set |= {"biased": False, "control_arm": args.overlay}
+    overlay_record = {"overlay": args.overlay, "line_rows": list(line_rows(dataset.line_width)),
+                      "line_cols": list(line_rows(dataset.line_width)), "pattern": "nagarajan_two_lines"}
     if colors is not None:
         # Offline description of the constructed dataset; the labels go nowhere else.
         labels = dataset.y_array[torch.as_tensor(train_ids)].numpy()
@@ -170,6 +179,7 @@ def main(argv: list[str] | None = None) -> Path:
     shared = recipe(args, dataset_config, train_ids, init_fingerprint, spec.image_size)
     recipe_sha256 = digest_json(shared)
     rows = line_rows(dataset.line_width)
+    cols = line_rows(dataset.line_width)
 
     loader = DataLoader(images, batch_size=args.batch_size, shuffle=True, drop_last=True,
                         generator=torch.Generator().manual_seed(args.seed), num_workers=args.num_workers,
@@ -216,7 +226,7 @@ def main(argv: list[str] | None = None) -> Path:
             hashers["order"].update(digest_array(positions).encode())
             hashers["views"].update(digest_array(views).encode())
             hashers["masks"].update(digest_array(masks["targets"], masks["context"]).encode())
-            covers = line_in_view(views, rows)
+            covers = line_in_view(views, rows, cols)
             line["images"] += len(pixels)
             line["line_rows_in_crop"] += int(covers.sum())
             inputs = apply_views(pixels, views, spec.image_size, IMAGENET_MEAN, IMAGENET_STD)
@@ -295,6 +305,7 @@ def main(argv: list[str] | None = None) -> Path:
         "signal_check": signal | {"steps": min(args.signal_check_steps, step)},
         "training_batch_fields": list(BATCH_FIELDS),
         "labels_used_in_training": False,
+        "training_set": training_set,
         "checkpoint_selection": "fixed final step",
         "trace": trace,
         "checkpoint": checkpoint["path"] if checkpoint else None,

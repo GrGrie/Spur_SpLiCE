@@ -73,8 +73,11 @@ class RenderTests(unittest.TestCase):
             lined = np.asarray(dataset.get_input(0))
             source = np.asarray(dataset.train_dataset[0][0])
         np.testing.assert_array_equal(clean, source)
-        self.assertTrue((clean[15:17] != lined[15:17]).any())
-        np.testing.assert_array_equal(clean[:15], lined[:15])
+        self.assertTrue((clean[16] != lined[16]).any())
+        self.assertTrue((clean[:, 16] != lined[:, 16]).any())
+        off_lines = np.ones((32, 32), dtype=bool)
+        off_lines[16, :] = off_lines[:, 16] = False
+        np.testing.assert_array_equal(clean[off_lines], lined[off_lines])
 
 
 class EndToEndTests(unittest.TestCase):
