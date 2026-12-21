@@ -1,0 +1,318 @@
+{
+  "arm": "vit_small_p16_waterbirds_t4_random",
+  "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_scratch_smoke/seed_00/vit_small_p16_waterbirds_t4_random/job26068485/scratch_ijepa.pt",
+  "checkpoint_record": {
+    "bytes": 184856946,
+    "path": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_scratch_smoke/seed_00/vit_small_p16_waterbirds_t4_random/job26068485/scratch_ijepa.pt",
+    "retention": "retained",
+    "sha256": "3425795cd8126f70e95ee7db558c2f38fb1e6ff06095eda8ff94ea61b76d15eb",
+    "stage": "final"
+  },
+  "checkpoint_selection": "fixed final epoch",
+  "dataset": "waterbirds",
+  "epochs": 2,
+  "gpu_peak_memory_gb": 14.046,
+  "headline": {
+    "accuracy_balanced": 51.71,
+    "split": "val",
+    "worst_group": "waterbird on water",
+    "worst_group_accuracy_balanced": 46.62,
+    "worst_group_n": 133
+  },
+  "labels_used_in_training": false,
+  "masks": {
+    "context_scale": [
+      0.85,
+      1.0
+    ],
+    "context_share": 0.4101,
+    "min_context": 4,
+    "num_targets": 4,
+    "placement": "random",
+    "target_block_share": 0.1722,
+    "target_scale": [
+      0.15,
+      0.2
+    ],
+    "target_union_share": 0.476
+  },
+  "probe_protocol": "frozen EMA teacher, mean-pooled tokens, fit_logistic_probe defaults; balanced head = ds_train; biased head = full train (diagnostic)",
+  "probes": [
+    {
+      "epoch": 1,
+      "step": 16,
+      "teacher_rank": {
+        "image": {
+          "alpha_req": 2.5228,
+          "dim": 384,
+          "effective_rank": 2.346,
+          "mean_feature_std": 0.302502,
+          "numerical_rank": 9,
+          "participation_ratio": 1.663,
+          "rankme": 16.224,
+          "samples": 1199,
+          "stable_rank": 1.32,
+          "top10_share": 0.9933,
+          "top1_share": 0.7577
+        },
+        "token": {
+          "alpha_req": 2.2118,
+          "dim": 384,
+          "effective_rank": 15.358,
+          "mean_feature_std": 0.75705,
+          "numerical_rank": 81,
+          "participation_ratio": 5.074,
+          "rankme": 127.088,
+          "samples": 8192,
+          "stable_rank": 2.361,
+          "top10_share": 0.7783,
+          "top1_share": 0.4235
+        }
+      },
+      "val": {
+        "balanced": {
+          "accuracy": 51.13,
+          "fit_images": 205,
+          "group_accuracy": [
+            52.03,
+            52.58,
+            45.86,
+            48.12
+          ],
+          "group_counts": [
+            467,
+            466,
+            133,
+            133
+          ],
+          "group_mean_accuracy": 49.65,
+          "worst_group": "waterbird on land",
+          "worst_group_accuracy": 45.86,
+          "worst_group_n": 133
+        },
+        "biased": {
+          "accuracy": 57.3,
+          "fit_images": 2048,
+          "group_accuracy": [
+            94.0,
+            26.18,
+            14.29,
+            80.45
+          ],
+          "group_counts": [
+            467,
+            466,
+            133,
+            133
+          ],
+          "group_mean_accuracy": 53.73,
+          "worst_group": "waterbird on land",
+          "worst_group_accuracy": 14.29,
+          "worst_group_n": 133
+        }
+      }
+    },
+    {
+      "epoch": 2,
+      "step": 32,
+      "teacher_rank": {
+        "image": {
+          "alpha_req": 2.5275,
+          "dim": 384,
+          "effective_rank": 2.274,
+          "mean_feature_std": 0.308889,
+          "numerical_rank": 9,
+          "participation_ratio": 1.614,
+          "rankme": 15.386,
+          "samples": 1199,
+          "stable_rank": 1.295,
+          "top10_share": 0.994,
+          "top1_share": 0.7724
+        },
+        "token": {
+          "alpha_req": 2.2148,
+          "dim": 384,
+          "effective_rank": 14.679,
+          "mean_feature_std": 0.744154,
+          "numerical_rank": 79,
+          "participation_ratio": 4.803,
+          "rankme": 124.795,
+          "samples": 8192,
+          "stable_rank": 2.286,
+          "top10_share": 0.782,
+          "top1_share": 0.4375
+        }
+      },
+      "val": {
+        "balanced": {
+          "accuracy": 51.71,
+          "fit_images": 205,
+          "group_accuracy": [
+            52.89,
+            53.22,
+            47.37,
+            46.62
+          ],
+          "group_counts": [
+            467,
+            466,
+            133,
+            133
+          ],
+          "group_mean_accuracy": 50.02,
+          "worst_group": "waterbird on water",
+          "worst_group_accuracy": 46.62,
+          "worst_group_n": 133
+        },
+        "biased": {
+          "accuracy": 57.46,
+          "fit_images": 2048,
+          "group_accuracy": [
+            94.0,
+            26.61,
+            14.29,
+            80.45
+          ],
+          "group_counts": [
+            467,
+            466,
+            133,
+            133
+          ],
+          "group_mean_accuracy": 53.84,
+          "worst_group": "waterbird on land",
+          "worst_group_accuracy": 14.29,
+          "worst_group_n": 133
+        }
+      }
+    }
+  ],
+  "recipe": {
+    "arch": "vit_small",
+    "batch_size": 128,
+    "context_scale": [
+      0.85,
+      1.0
+    ],
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "dataset": "waterbirds",
+    "dataset_config": {
+      "name": "waterbirds"
+    },
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "ema_schedule": "linear",
+    "epochs": 2,
+    "final_test": false,
+    "generators": {
+      "crops": "seed + 1",
+      "loader": "seed",
+      "masks": "seed + 2"
+    },
+    "image_size": 224,
+    "init": "I-JEPA init, random weights",
+    "l2": 0.001,
+    "loss": "plain I-JEPA smooth-L1 (cross_context_loss, alpha 0)",
+    "lr": 0.001,
+    "lr_schedule": "linear warmup, cosine to 0 (per step)",
+    "max_train_images": 2048,
+    "min_context": 4,
+    "num_targets": 4,
+    "overlay": "spurious",
+    "patch_size": 16,
+    "probe_every": 1,
+    "rank_tokens_images": 256,
+    "seed": 0,
+    "target_placement": "random",
+    "target_scale": [
+      0.15,
+      0.2
+    ],
+    "train_ids_sha256": "ca273f22d9e0f7f44de870226b897389bfda841302aec6a6af0be8276d938a8c",
+    "warmup_epochs": 1,
+    "weight_decay": 0.05
+  },
+  "recipe_sha256": "bb2ecbcc9664e9da0cdd8f4e07cccc7679fe6b938afedcf963f12353178ed15f",
+  "schema": "ijepa-scratch-train-v1",
+  "seconds": 49.5,
+  "sequence_sha256": {
+    "masks": "a7b23c64c23837092f8c0f4530626980080da7e69fcb642fc1357250e5abf0b2",
+    "order": "0bf1e85deb5e14a1c196675bcdcbde84fbef11aeda686d849438607ab1f4fcce",
+    "views": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "slurm_job_id": "26068485",
+  "status": "complete",
+  "steps": 32,
+  "teacher_rank": {
+    "image": {
+      "alpha_req": 2.5275,
+      "dim": 384,
+      "effective_rank": 2.274,
+      "mean_feature_std": 0.308889,
+      "numerical_rank": 9,
+      "participation_ratio": 1.614,
+      "rankme": 15.386,
+      "samples": 1199,
+      "stable_rank": 1.295,
+      "top10_share": 0.994,
+      "top1_share": 0.7724
+    },
+    "token": {
+      "alpha_req": 2.2148,
+      "dim": 384,
+      "effective_rank": 14.679,
+      "mean_feature_std": 0.744154,
+      "numerical_rank": 79,
+      "participation_ratio": 4.803,
+      "rankme": 124.795,
+      "samples": 8192,
+      "stable_rank": 2.286,
+      "top10_share": 0.782,
+      "top1_share": 0.4375
+    }
+  },
+  "trace": [
+    {
+      "epoch": 1,
+      "loss": 0.37671,
+      "step": 10
+    },
+    {
+      "epoch": 2,
+      "loss": 0.26055,
+      "step": 20
+    },
+    {
+      "epoch": 2,
+      "loss": 0.22557,
+      "step": 30
+    }
+  ],
+  "trainable_parameters": 24407424,
+  "training_set": {
+    "aligned_share": 0.9499,
+    "biased": true,
+    "group_balanced": false,
+    "group_counts_attribute_by_class": [
+      [
+        3498,
+        56
+      ],
+      [
+        184,
+        1057
+      ]
+    ],
+    "images": 4795,
+    "largest_group": 3498,
+    "minimum_aligned_share": 0.9,
+    "smallest_group": 56,
+    "split": "train"
+  },
+  "val_wga_balanced": 46.62
+}

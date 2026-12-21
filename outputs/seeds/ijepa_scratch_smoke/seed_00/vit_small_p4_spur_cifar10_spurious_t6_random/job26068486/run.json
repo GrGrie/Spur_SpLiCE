@@ -1,0 +1,1373 @@
+{
+  "arm": "vit_small_p4_spur_cifar10_spurious_t6_random",
+  "checkpoint": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_scratch_smoke/seed_00/vit_small_p4_spur_cifar10_spurious_t6_random/job26068486/scratch_ijepa.pt",
+  "checkpoint_record": {
+    "bytes": 182138226,
+    "path": "/scratch/xar68reb/CoSpRo/checkpoints/Spur_SpLiCE/ijepa_scratch_smoke/seed_00/vit_small_p4_spur_cifar10_spurious_t6_random/job26068486/scratch_ijepa.pt",
+    "retention": "retained",
+    "sha256": "c2f2d0646a5e95487d17fb1a75726b27c82c9acba0826307c2567438cebbd352",
+    "stage": "final"
+  },
+  "checkpoint_selection": "fixed final epoch",
+  "dataset": "spur_cifar10",
+  "epochs": 2,
+  "gpu_peak_memory_gb": 12.162,
+  "headline": {
+    "accuracy_balanced": 21.14,
+    "split": "val",
+    "worst_group": "airplane with the deer pattern",
+    "worst_group_accuracy_balanced": 0.0,
+    "worst_group_n": 13
+  },
+  "labels_used_in_training": false,
+  "masks": {
+    "context_scale": [
+      0.85,
+      1.0
+    ],
+    "context_share": 0.2457,
+    "min_context": 4,
+    "num_targets": 6,
+    "placement": "random",
+    "target_block_share": 0.168,
+    "target_scale": [
+      0.15,
+      0.2
+    ],
+    "target_union_share": 0.605
+  },
+  "probe_protocol": "frozen EMA teacher, mean-pooled tokens, fit_logistic_probe defaults; balanced head = 14 per (class, pattern) group from train; biased head = full train (diagnostic)",
+  "probes": [
+    {
+      "epoch": 1,
+      "step": 8,
+      "teacher_rank": {
+        "image": {
+          "alpha_req": 3.446,
+          "dim": 384,
+          "effective_rank": 2.097,
+          "mean_feature_std": 0.123751,
+          "numerical_rank": 11,
+          "participation_ratio": 1.469,
+          "rankme": 3.931,
+          "samples": 2048,
+          "stable_rank": 1.224,
+          "top10_share": 0.995,
+          "top1_share": 0.8168
+        },
+        "token": {
+          "alpha_req": 3.3525,
+          "dim": 384,
+          "effective_rank": 8.031,
+          "mean_feature_std": 0.442222,
+          "numerical_rank": 34,
+          "participation_ratio": 5.834,
+          "rankme": 24.943,
+          "samples": 8192,
+          "stable_rank": 4.073,
+          "top10_share": 0.9589,
+          "top1_share": 0.2455
+        }
+      },
+      "val": {
+        "balanced": {
+          "accuracy": 21.39,
+          "aligned_accuracy": 23.86,
+          "group_accuracy": [
+            [
+              26.32,
+              25.0,
+              36.84,
+              38.46,
+              0.0,
+              10.53,
+              40.91,
+              25.0,
+              8.0,
+              13.64
+            ],
+            [
+              23.53,
+              5.0,
+              29.17,
+              25.0,
+              11.76,
+              9.09,
+              46.67,
+              20.0,
+              23.08,
+              5.0
+            ],
+            [
+              11.11,
+              9.09,
+              12.5,
+              8.33,
+              8.0,
+              10.0,
+              0.0,
+              6.67,
+              0.0,
+              5.88
+            ],
+            [
+              31.82,
+              25.0,
+              29.41,
+              8.7,
+              27.78,
+              10.53,
+              11.11,
+              21.05,
+              48.0,
+              24.0
+            ],
+            [
+              35.71,
+              11.11,
+              4.35,
+              0.0,
+              45.45,
+              38.46,
+              26.32,
+              0.0,
+              35.0,
+              15.79
+            ],
+            [
+              11.76,
+              15.38,
+              0.0,
+              3.03,
+              4.0,
+              20.83,
+              4.76,
+              17.39,
+              12.5,
+              16.0
+            ],
+            [
+              28.0,
+              50.0,
+              22.22,
+              5.88,
+              36.84,
+              52.94,
+              40.91,
+              43.48,
+              18.75,
+              50.0
+            ],
+            [
+              12.5,
+              23.08,
+              30.0,
+              13.04,
+              3.45,
+              11.76,
+              20.0,
+              20.0,
+              19.23,
+              17.65
+            ],
+            [
+              17.65,
+              13.64,
+              4.55,
+              10.0,
+              8.0,
+              33.33,
+              23.81,
+              8.33,
+              18.18,
+              47.06
+            ],
+            [
+              60.71,
+              47.62,
+              37.04,
+              40.0,
+              25.0,
+              21.74,
+              29.63,
+              39.13,
+              85.71,
+              55.56
+            ]
+          ],
+          "group_counts": [
+            [
+              19,
+              24,
+              19,
+              13,
+              13,
+              19,
+              22,
+              16,
+              25,
+              22
+            ],
+            [
+              17,
+              20,
+              24,
+              24,
+              17,
+              22,
+              15,
+              30,
+              13,
+              20
+            ],
+            [
+              27,
+              22,
+              16,
+              24,
+              25,
+              20,
+              19,
+              15,
+              18,
+              17
+            ],
+            [
+              22,
+              28,
+              17,
+              23,
+              18,
+              19,
+              18,
+              19,
+              25,
+              25
+            ],
+            [
+              14,
+              27,
+              23,
+              21,
+              22,
+              26,
+              19,
+              18,
+              20,
+              19
+            ],
+            [
+              17,
+              26,
+              16,
+              33,
+              25,
+              24,
+              21,
+              23,
+              16,
+              25
+            ],
+            [
+              25,
+              16,
+              18,
+              17,
+              19,
+              17,
+              22,
+              23,
+              16,
+              26
+            ],
+            [
+              8,
+              13,
+              20,
+              23,
+              29,
+              17,
+              20,
+              20,
+              26,
+              17
+            ],
+            [
+              17,
+              22,
+              22,
+              20,
+              25,
+              15,
+              21,
+              24,
+              22,
+              17
+            ],
+            [
+              28,
+              21,
+              27,
+              20,
+              20,
+              23,
+              27,
+              23,
+              7,
+              9
+            ]
+          ],
+          "group_mean_accuracy": 21.96,
+          "misaligned_accuracy": 21.12,
+          "subset": {
+            "groups": 75,
+            "images": 75,
+            "missing_groups": 25,
+            "per_group": 1
+          },
+          "worst_group": "airplane with the deer pattern",
+          "worst_group_accuracy": 0.0,
+          "worst_group_n": 13
+        },
+        "biased": {
+          "accuracy": 11.87,
+          "aligned_accuracy": 96.95,
+          "group_accuracy": [
+            [
+              94.74,
+              0.0,
+              5.26,
+              0.0,
+              0.0,
+              0.0,
+              9.09,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              5.88,
+              95.0,
+              0.0,
+              8.33,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              100.0,
+              4.17,
+              0.0,
+              0.0,
+              5.26,
+              0.0,
+              5.56,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              95.65,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.0
+            ],
+            [
+              14.29,
+              0.0,
+              0.0,
+              0.0,
+              95.45,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              95.83,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              32.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              100.0,
+              0.0,
+              25.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              17.39,
+              3.45,
+              0.0,
+              10.0,
+              95.0,
+              3.85,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              8.0,
+              0.0,
+              47.62,
+              4.17,
+              100.0,
+              5.88
+            ],
+            [
+              0.0,
+              4.76,
+              0.0,
+              0.0,
+              5.0,
+              8.7,
+              0.0,
+              0.0,
+              14.29,
+              100.0
+            ]
+          ],
+          "group_counts": [
+            [
+              19,
+              24,
+              19,
+              13,
+              13,
+              19,
+              22,
+              16,
+              25,
+              22
+            ],
+            [
+              17,
+              20,
+              24,
+              24,
+              17,
+              22,
+              15,
+              30,
+              13,
+              20
+            ],
+            [
+              27,
+              22,
+              16,
+              24,
+              25,
+              20,
+              19,
+              15,
+              18,
+              17
+            ],
+            [
+              22,
+              28,
+              17,
+              23,
+              18,
+              19,
+              18,
+              19,
+              25,
+              25
+            ],
+            [
+              14,
+              27,
+              23,
+              21,
+              22,
+              26,
+              19,
+              18,
+              20,
+              19
+            ],
+            [
+              17,
+              26,
+              16,
+              33,
+              25,
+              24,
+              21,
+              23,
+              16,
+              25
+            ],
+            [
+              25,
+              16,
+              18,
+              17,
+              19,
+              17,
+              22,
+              23,
+              16,
+              26
+            ],
+            [
+              8,
+              13,
+              20,
+              23,
+              29,
+              17,
+              20,
+              20,
+              26,
+              17
+            ],
+            [
+              17,
+              22,
+              22,
+              20,
+              25,
+              15,
+              21,
+              24,
+              22,
+              17
+            ],
+            [
+              28,
+              21,
+              27,
+              20,
+              20,
+              23,
+              27,
+              23,
+              7,
+              9
+            ]
+          ],
+          "group_mean_accuracy": 12.29,
+          "misaligned_accuracy": 2.81,
+          "worst_group": "airplane with the automobile pattern",
+          "worst_group_accuracy": 0.0,
+          "worst_group_n": 24
+        }
+      }
+    },
+    {
+      "epoch": 2,
+      "step": 16,
+      "teacher_rank": {
+        "image": {
+          "alpha_req": 3.4454,
+          "dim": 384,
+          "effective_rank": 2.102,
+          "mean_feature_std": 0.121183,
+          "numerical_rank": 11,
+          "participation_ratio": 1.471,
+          "rankme": 3.845,
+          "samples": 2048,
+          "stable_rank": 1.225,
+          "top10_share": 0.995,
+          "top1_share": 0.8161
+        },
+        "token": {
+          "alpha_req": 3.3527,
+          "dim": 384,
+          "effective_rank": 8.061,
+          "mean_feature_std": 0.432082,
+          "numerical_rank": 34,
+          "participation_ratio": 5.854,
+          "rankme": 24.582,
+          "samples": 8192,
+          "stable_rank": 4.082,
+          "top10_share": 0.9586,
+          "top1_share": 0.245
+        }
+      },
+      "val": {
+        "balanced": {
+          "accuracy": 21.14,
+          "aligned_accuracy": 22.84,
+          "group_accuracy": [
+            [
+              26.32,
+              25.0,
+              36.84,
+              38.46,
+              0.0,
+              10.53,
+              36.36,
+              25.0,
+              8.0,
+              13.64
+            ],
+            [
+              23.53,
+              5.0,
+              29.17,
+              25.0,
+              11.76,
+              9.09,
+              46.67,
+              20.0,
+              23.08,
+              5.0
+            ],
+            [
+              11.11,
+              9.09,
+              12.5,
+              8.33,
+              4.0,
+              10.0,
+              0.0,
+              6.67,
+              0.0,
+              5.88
+            ],
+            [
+              31.82,
+              25.0,
+              29.41,
+              8.7,
+              27.78,
+              10.53,
+              16.67,
+              21.05,
+              48.0,
+              28.0
+            ],
+            [
+              35.71,
+              11.11,
+              4.35,
+              0.0,
+              45.45,
+              34.62,
+              26.32,
+              0.0,
+              30.0,
+              15.79
+            ],
+            [
+              11.76,
+              15.38,
+              0.0,
+              3.03,
+              4.0,
+              16.67,
+              4.76,
+              17.39,
+              12.5,
+              16.0
+            ],
+            [
+              28.0,
+              50.0,
+              22.22,
+              5.88,
+              36.84,
+              52.94,
+              40.91,
+              43.48,
+              18.75,
+              50.0
+            ],
+            [
+              12.5,
+              23.08,
+              30.0,
+              13.04,
+              3.45,
+              5.88,
+              20.0,
+              20.0,
+              19.23,
+              17.65
+            ],
+            [
+              17.65,
+              13.64,
+              4.55,
+              10.0,
+              8.0,
+              33.33,
+              23.81,
+              8.33,
+              18.18,
+              47.06
+            ],
+            [
+              60.71,
+              47.62,
+              40.74,
+              40.0,
+              20.0,
+              21.74,
+              29.63,
+              39.13,
+              85.71,
+              44.44
+            ]
+          ],
+          "group_counts": [
+            [
+              19,
+              24,
+              19,
+              13,
+              13,
+              19,
+              22,
+              16,
+              25,
+              22
+            ],
+            [
+              17,
+              20,
+              24,
+              24,
+              17,
+              22,
+              15,
+              30,
+              13,
+              20
+            ],
+            [
+              27,
+              22,
+              16,
+              24,
+              25,
+              20,
+              19,
+              15,
+              18,
+              17
+            ],
+            [
+              22,
+              28,
+              17,
+              23,
+              18,
+              19,
+              18,
+              19,
+              25,
+              25
+            ],
+            [
+              14,
+              27,
+              23,
+              21,
+              22,
+              26,
+              19,
+              18,
+              20,
+              19
+            ],
+            [
+              17,
+              26,
+              16,
+              33,
+              25,
+              24,
+              21,
+              23,
+              16,
+              25
+            ],
+            [
+              25,
+              16,
+              18,
+              17,
+              19,
+              17,
+              22,
+              23,
+              16,
+              26
+            ],
+            [
+              8,
+              13,
+              20,
+              23,
+              29,
+              17,
+              20,
+              20,
+              26,
+              17
+            ],
+            [
+              17,
+              22,
+              22,
+              20,
+              25,
+              15,
+              21,
+              24,
+              22,
+              17
+            ],
+            [
+              28,
+              21,
+              27,
+              20,
+              20,
+              23,
+              27,
+              23,
+              7,
+              9
+            ]
+          ],
+          "group_mean_accuracy": 21.66,
+          "misaligned_accuracy": 20.96,
+          "subset": {
+            "groups": 75,
+            "images": 75,
+            "missing_groups": 25,
+            "per_group": 1
+          },
+          "worst_group": "airplane with the deer pattern",
+          "worst_group_accuracy": 0.0,
+          "worst_group_n": 13
+        },
+        "biased": {
+          "accuracy": 11.91,
+          "aligned_accuracy": 96.95,
+          "group_accuracy": [
+            [
+              94.74,
+              0.0,
+              5.26,
+              0.0,
+              0.0,
+              0.0,
+              9.09,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              5.88,
+              95.0,
+              0.0,
+              8.33,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              100.0,
+              4.17,
+              0.0,
+              0.0,
+              5.26,
+              0.0,
+              5.56,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              95.65,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              4.0
+            ],
+            [
+              14.29,
+              0.0,
+              0.0,
+              0.0,
+              95.45,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              95.83,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ],
+            [
+              32.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              100.0,
+              0.0,
+              25.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              5.0,
+              17.39,
+              3.45,
+              0.0,
+              10.0,
+              95.0,
+              3.85,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              12.0,
+              0.0,
+              47.62,
+              4.17,
+              100.0,
+              5.88
+            ],
+            [
+              0.0,
+              4.76,
+              0.0,
+              0.0,
+              5.0,
+              8.7,
+              0.0,
+              0.0,
+              14.29,
+              100.0
+            ]
+          ],
+          "group_counts": [
+            [
+              19,
+              24,
+              19,
+              13,
+              13,
+              19,
+              22,
+              16,
+              25,
+              22
+            ],
+            [
+              17,
+              20,
+              24,
+              24,
+              17,
+              22,
+              15,
+              30,
+              13,
+              20
+            ],
+            [
+              27,
+              22,
+              16,
+              24,
+              25,
+              20,
+              19,
+              15,
+              18,
+              17
+            ],
+            [
+              22,
+              28,
+              17,
+              23,
+              18,
+              19,
+              18,
+              19,
+              25,
+              25
+            ],
+            [
+              14,
+              27,
+              23,
+              21,
+              22,
+              26,
+              19,
+              18,
+              20,
+              19
+            ],
+            [
+              17,
+              26,
+              16,
+              33,
+              25,
+              24,
+              21,
+              23,
+              16,
+              25
+            ],
+            [
+              25,
+              16,
+              18,
+              17,
+              19,
+              17,
+              22,
+              23,
+              16,
+              26
+            ],
+            [
+              8,
+              13,
+              20,
+              23,
+              29,
+              17,
+              20,
+              20,
+              26,
+              17
+            ],
+            [
+              17,
+              22,
+              22,
+              20,
+              25,
+              15,
+              21,
+              24,
+              22,
+              17
+            ],
+            [
+              28,
+              21,
+              27,
+              20,
+              20,
+              23,
+              27,
+              23,
+              7,
+              9
+            ]
+          ],
+          "group_mean_accuracy": 12.33,
+          "misaligned_accuracy": 2.86,
+          "worst_group": "airplane with the automobile pattern",
+          "worst_group_accuracy": 0.0,
+          "worst_group_n": 24
+        }
+      }
+    }
+  ],
+  "recipe": {
+    "arch": "vit_small",
+    "batch_size": 256,
+    "context_scale": [
+      0.85,
+      1.0
+    ],
+    "crop_scale": [
+      0.3,
+      1.0
+    ],
+    "dataset": "spur_cifar10",
+    "dataset_config": {
+      "eval_spurious_correlation": 0.1,
+      "image_size": 32,
+      "line_value_scale": 0.5,
+      "line_width": 1,
+      "mean": null,
+      "spurious_seed": 0,
+      "ssl_crop_min": 0.2,
+      "std": null,
+      "train_spurious_correlation": 0.95,
+      "val_fraction": 0.1
+    },
+    "ema": [
+      0.996,
+      1.0
+    ],
+    "ema_schedule": "linear",
+    "epochs": 2,
+    "final_test": false,
+    "generators": {
+      "crops": "seed + 1",
+      "loader": "seed",
+      "masks": "seed + 2"
+    },
+    "image_size": 32,
+    "init": "I-JEPA init, random weights",
+    "l2": 0.001,
+    "loss": "plain I-JEPA smooth-L1 (cross_context_loss, alpha 0)",
+    "lr": 0.001,
+    "lr_schedule": "linear warmup, cosine to 0 (per step)",
+    "max_train_images": 2048,
+    "min_context": 4,
+    "num_targets": 6,
+    "overlay": "spurious",
+    "patch_size": 4,
+    "probe_every": 1,
+    "rank_tokens_images": 256,
+    "seed": 0,
+    "target_placement": "random",
+    "target_scale": [
+      0.15,
+      0.2
+    ],
+    "train_ids_sha256": "5ccf19f4f2c0424bb9636387a42e899d136172cb5e410c08d271cedf5925f25d",
+    "warmup_epochs": 1,
+    "weight_decay": 0.05
+  },
+  "recipe_sha256": "5dd4b05b0546c3b9be7ada47fceb3b834f4140a5539e297c8746196036a29b9e",
+  "schema": "ijepa-scratch-train-v1",
+  "seconds": 27.1,
+  "sequence_sha256": {
+    "masks": "8a23650b0ff124b62975684ee363a478f64542890e5e9166701864a2649eb872",
+    "order": "c7a91725d60809331abeaf1b44bae5bcd2305c7c9643217e001fe828b78eb843",
+    "views": "a7e911dc369927427145ec58fbf7544175c5bb3d6b6e9d0aa371b79b715defcd"
+  },
+  "slurm_job_id": "26068486",
+  "status": "complete",
+  "steps": 16,
+  "teacher_rank": {
+    "image": {
+      "alpha_req": 3.4454,
+      "dim": 384,
+      "effective_rank": 2.102,
+      "mean_feature_std": 0.121183,
+      "numerical_rank": 11,
+      "participation_ratio": 1.471,
+      "rankme": 3.845,
+      "samples": 2048,
+      "stable_rank": 1.225,
+      "top10_share": 0.995,
+      "top1_share": 0.8161
+    },
+    "token": {
+      "alpha_req": 3.3527,
+      "dim": 384,
+      "effective_rank": 8.061,
+      "mean_feature_std": 0.432082,
+      "numerical_rank": 34,
+      "participation_ratio": 5.854,
+      "rankme": 24.582,
+      "samples": 8192,
+      "stable_rank": 4.082,
+      "top10_share": 0.9586,
+      "top1_share": 0.245
+    }
+  },
+  "trace": [
+    {
+      "epoch": 2,
+      "loss": 0.29645,
+      "step": 10
+    }
+  ],
+  "trainable_parameters": 24130944,
+  "training_set": {
+    "aligned_share": 0.9505,
+    "biased": true,
+    "group_balanced": false,
+    "group_counts_attribute_by_class": [
+      [
+        4275,
+        21,
+        28,
+        31,
+        30,
+        22,
+        26,
+        26,
+        31,
+        20
+      ],
+      [
+        35,
+        4284,
+        38,
+        20,
+        19,
+        24,
+        23,
+        28,
+        20,
+        22
+      ],
+      [
+        31,
+        21,
+        4281,
+        25,
+        16,
+        38,
+        31,
+        23,
+        25,
+        31
+      ],
+      [
+        24,
+        29,
+        18,
+        4264,
+        22,
+        18,
+        25,
+        24,
+        17,
+        19
+      ],
+      [
+        28,
+        36,
+        14,
+        23,
+        4318,
+        29,
+        28,
+        29,
+        22,
+        24
+      ],
+      [
+        22,
+        25,
+        22,
+        21,
+        25,
+        4239,
+        25,
+        17,
+        26,
+        23
+      ],
+      [
+        25,
+        26,
+        22,
+        19,
+        28,
+        25,
+        4277,
+        24,
+        25,
+        21
+      ],
+      [
+        21,
+        22,
+        30,
+        21,
+        22,
+        27,
+        24,
+        4306,
+        21,
+        27
+      ],
+      [
+        16,
+        29,
+        28,
+        26,
+        20,
+        18,
+        27,
+        15,
+        4250,
+        24
+      ],
+      [
+        30,
+        19,
+        40,
+        31,
+        25,
+        31,
+        26,
+        23,
+        31,
+        4277
+      ]
+    ],
+    "images": 45000,
+    "largest_group": 4318,
+    "minimum_aligned_share": 0.94,
+    "smallest_group": 14,
+    "split": "train"
+  },
+  "val_wga_balanced": 0.0
+}
