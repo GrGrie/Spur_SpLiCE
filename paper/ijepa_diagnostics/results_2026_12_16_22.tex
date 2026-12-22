@@ -1,0 +1,180 @@
+% I-JEPA results of 16--22 December 2026: two-line Spur-CIFAR10, training from scratch, patching, teacher rank.
+% Sources: outputs/seeds/ijepa_scratch/seed_00, outputs/reports/ijepa_cifar_two_lines/seed_00/eval_job26086778,
+%          outputs/reports/ijepa_teacher_rank/job26086779
+% Build: tectonic results_2026_12_16_22.tex
+\documentclass[10pt,a4paper]{article}
+\usepackage[margin=1.8cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage[hidelinks]{hyperref}
+\usepackage[compact,small]{titlesec}
+\emergencystretch=1em
+\captionsetup{font=small,labelfont=bf,skip=4pt}
+\setlist{itemsep=2pt,topsep=3pt,leftmargin=*}
+\pagestyle{plain}
+
+\begin{document}
+
+\begin{center}
+{\large\textbf{I-JEPA on spurious data: results of 16--22 December 2026}}
+\end{center}
+
+\section*{Main results}
+
+\begin{enumerate}
+\item Pretraining on biased data harms I-JEPA trained from scratch. Compared with the same lines in random
+patterns, balanced-head accuracy falls by 3.0 points and the biased head loses 8.9 points on images whose
+pattern disagrees with the class.
+\item The harm is about 1 point when the pretrained ViT-H/14 is fine-tuned on the same data.
+\item Most of the shortcut comes from the head. A head fitted on biased data follows the lines even on an encoder
+that never saw a line in pretraining.
+\item Six or more target blocks give 6 to 9 points more accuracy than the official four. Fixing one block on the
+centre and one on an edge has no consistent effect.
+\item The effective rank of the teacher does not predict accuracy across the patching runs.
+\end{enumerate}
+
+\section*{Setup}
+
+\textbf{Data.} Spur-CIFAR10 now carries the two lines of Nagarajan et al.\ (2021): a vertical line in all three
+channels and a horizontal line in the red channel, each 1 pixel wide. The pattern of the lines matches the class on
+95\,\% of the training images and is independent of the class on validation and test images. All biased runs use the
+full training split as it is (45{,}000 images on Spur-CIFAR10, 4{,}795 on Waterbirds). Two control encoders see
+the same images without lines or with random patterns, in the same order and with the same crops and masks.
+
+\textbf{Heads.} A linear head reads the frozen teacher (the EMA target encoder). The \emph{balanced} head is fitted
+on equal group sizes and shows what the features hold. The \emph{biased} head is fitted on the biased training
+split and shows how far a head follows the lines. Its accuracy on \emph{mismatched} images, where the pattern
+belongs to another class, measures the shortcut. WGA is worst-group accuracy.
+
+\textbf{Uncertainty.} Every run has one training seed. The $\pm$ values are 95\,\% intervals over evaluation
+images and leave out the variation between seeds. The worst of the 100 Spur-CIFAR10 groups has about 50 validation
+or 80 to 100 test images, so WGA gaps below about 10 points are within noise. The conclusions rest on
+accuracy.
+
+\section*{1. Full training from scratch}
+
+ViT-S/4 at 32 pixels, all weights random at the start, 300 epochs, four target blocks.
+
+\begin{table}[h]
+\centering\small
+\caption{Spur-CIFAR10, training from scratch (\%, 5{,}000 validation images).}
+\begin{tabular}{lccccc}
+\toprule
+& \multicolumn{2}{c}{balanced head} & \multicolumn{2}{c}{biased head} & teacher \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+pretrained on & accuracy & WGA & mismatched & WGA & effective rank \\
+\midrule
+images without lines & 59.0 & 23.8 & 38.8 & 0.0 & 42.3 \\
+lines in random patterns & 56.9 & 22.5 & 35.7 & 0.0 & 56.8 \\
+biased lines (95\,\%) & 53.9 & 25.9 & 26.8 & 0.0 & 33.5 \\
+\bottomrule
+\end{tabular}
+\label{tab:scratch}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Effect of the correlation} (biased against random patterns): $-3.0\pm1.9$ points of balanced-head
+accuracy and $-8.9\pm1.9$ points on mismatched images. The teacher also uses fewer directions (effective rank 33.5
+against 56.8 of 384).
+\item \textbf{Share of the head.} On mismatched images, replacing the balanced head by the biased one costs 20.4
+points on the encoder pretrained without lines (59.2 to 38.8) and 26.8 points on the encoder pretrained on biased lines
+(53.6 to 26.8). Most of the loss is present before any biased pretraining.
+\item \textbf{The biased head reaches 0\,\% WGA on every encoder}, including the one pretrained without lines. This
+value reflects weak class features together with a biased head, so it is no evidence about biased pretraining.
+\item \textbf{Waterbirds} (ViT-S/16 at 224 pixels, 300 epochs) stays close to chance: the balanced head reaches
+56.8\,\% accuracy, 54.0\,\% group-mean accuracy and 48.9\,\% WGA. Accuracy has been flat since epoch 75. The
+training split appears too small to learn bird features from scratch.
+\end{itemize}
+
+\section*{2. Patching}
+
+Same biased training from scratch, with 4, 6, 8 or 10 target blocks. In the \emph{centre/edge} runs one
+block lies on the image centre, where the lines cross, one touches an edge and the others are random.
+
+\begin{table}[h]
+\centering\small
+\caption{Number and placement of target blocks (\%, validation). Context is the share of patches the
+context encoder sees.}
+\begin{tabular}{lccccccccc}
+\toprule
+& & \multicolumn{4}{c}{random placement (official)} & \multicolumn{4}{c}{centre/edge placement} \\
+\cmidrule(lr){3-6}\cmidrule(lr){7-10}
+& & \multicolumn{2}{c}{balanced head} & biased & eff. & \multicolumn{2}{c}{balanced head} & biased & eff. \\
+targets & context & accuracy & WGA & mismatched & rank & accuracy & WGA & mismatched & rank \\
+\midrule
+4 (official) & 34 & 53.9 & 25.9 & 26.8 & 33.5 & 53.4 & 22.7 & 26.1 & 28.5 \\
+6 & 25 & 62.6 & 30.0 & 40.8 & 29.2 & 60.4 & 30.6 & 31.4 & 17.5 \\
+8 & 19 & 61.3 & 23.6 & 39.8 & 24.7 & 62.0 & 27.3 & 43.9 & 31.5 \\
+10 & 15 & 62.0 & 31.8 & 40.0 & 19.0 & 60.2 & 27.3 & 39.0 & 20.4 \\
+\bottomrule
+\end{tabular}
+\label{tab:patching}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Six targets instead of four} add $8.7\pm1.9$ points of accuracy and $14.0\pm1.9$ points on mismatched
+images with random placement. Eight or ten targets add nothing further.
+\item \textbf{More targets also leave less context} (34\,\% of the patches with four, 15\,\% with ten). These runs
+cannot tell which of the two causes the gain.
+\item \textbf{Centre/edge placement} lowers mismatched accuracy by 9.4 points at six targets, raises it by 4.2 at
+eight and leaves it unchanged at four and ten. With one seed this shows no consistent effect.
+\end{itemize}
+
+\section*{3. Fine-tuning the pretrained ViT-H/14 on the two-line data}
+
+The official ImageNet-1k checkpoint, 3{,}000 further I-JEPA steps on the last 12 blocks.
+
+\begin{table}[h]
+\centering\small
+\caption{Spur-CIFAR10, continued training of ViT-H/14 (\%, 10{,}000 test images).}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{balanced head} & \multicolumn{2}{c}{biased head} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+fine-tuned on & accuracy & WGA & mismatched & WGA \\
+\midrule
+none (official encoder) & 89.0 & 73.4 & 86.1 & 47.5 \\
+images without lines & 93.5 & 78.5 & 91.6 & 51.5 \\
+lines in random patterns & 93.5 & 76.0 & 91.9 & 53.5 \\
+biased lines (95\,\%) & 92.7 & 76.0 & 90.7 & 55.5 \\
+\bottomrule
+\end{tabular}
+\label{tab:vith}
+\end{table}
+
+\begin{itemize}
+\item \textbf{Effect of the correlation} (biased against random patterns, same test images): $-0.7\pm0.3$
+points of balanced-head accuracy and $-1.2\pm0.3$ on mismatched images. The WGA gaps between the three fine-tuned
+encoders are about two images each.
+\item \textbf{Fine-tuning helps in every case}, by about 4 points of accuracy, also on biased data.
+\end{itemize}
+
+\section*{4. Effective rank of the teacher}
+
+\begin{itemize}
+\item \textbf{From scratch,} the four-target runs have the lowest accuracy and some of the highest ranks
+(Table~\ref{tab:patching}). RankMe shows the same picture.
+\item \textbf{ViT-H/14:} on images without lines, the official encoder has rank 96 of 1{,}280. Fine-tuning lowers it to
+90 without lines, 82 with random colours and 83 with biased colours. These three encoders were trained on the
+earlier one-line data. The correlation itself leaves the rank unchanged here.
+\item \textbf{The lines take up variance:} drawing them on the images lowers the rank of the official encoder
+from 96 to 76.
+\end{itemize}
+
+\section*{Open points and next steps}
+
+\begin{enumerate}
+\item \textbf{Seeds 1 and 2} for the three encoders of Table~\ref{tab:scratch}, to confirm the effect of the
+correlation.
+\item \textbf{Control encoders with six targets}, to test whether more targets reduce the harm of the correlation or
+improve the features in general.
+\item \textbf{Six targets with the context share held at 34\,\%}, to separate the number of targets from the amount of
+context.
+\item \textbf{Teacher rank of the encoders fine-tuned on two-line data}, still to be measured.
+\end{enumerate}
+
+\end{document}
