@@ -43,6 +43,7 @@ import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
 from cospro.evaluation.jepa_diagnostics import block_masks, smooth_l1
+from cospro.methods.jepa_masking import sample_block_masks
 from cospro.models.ijepa import IJEPAEncoder, IJEPAPredictor
 
 TEACHERS = ("target", "self")
@@ -81,11 +82,15 @@ def invariance_loss(student: torch.Tensor, teacher: torch.Tensor, outside: torch
 
 
 def sample_masks(batch: int, grid: int, generator: torch.Generator, region_scale: tuple[float, float],
-                 region_aspect: tuple[float, float] = (0.75, 1.5)) -> dict[str, torch.Tensor]:
-    """Official I-JEPA masks per image (``targets`` [4, batch, patches], ``context`` [batch, patches]) and
-    one block ``region`` [batch, patches] for the invariance swap."""
+                 region_aspect: tuple[float, float] = (0.75, 1.5), num_targets: int = 4,
+                 placement: str = "random") -> dict[str, torch.Tensor]:
+    """I-JEPA masks per image (``targets`` [num_targets, batch, patches], ``context`` [batch, patches]) and
+    one block ``region`` [batch, patches] for the invariance swap. The defaults draw the official masks."""
 
-    draws = [block_masks(grid, generator) for _ in range(batch)]
+    if num_targets == 4 and placement == "random":
+        draws = [block_masks(grid, generator) for _ in range(batch)]
+    else:
+        draws = [sample_block_masks(grid, generator, num_targets, placement) for _ in range(batch)]
     regions = [block_masks(grid, generator, targets=1, target_scale=region_scale, target_aspect=region_aspect)[0][0]
                for _ in range(batch)]
     return {"targets": torch.stack([draw[0] for draw in draws], dim=1),

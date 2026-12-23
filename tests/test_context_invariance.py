@@ -71,6 +71,21 @@ class SwapTests(unittest.TestCase):
         self.assertTrue(masks["region"].any(dim=1).all())
         self.assertFalse((masks["context"] & masks["targets"].any(dim=0)).any())
 
+    def test_target_blocks_are_configurable_and_the_default_stays_official(self):
+        def draw(**options):
+            return sample_masks(8, 16, torch.Generator().manual_seed(0), (0.2, 0.5), **options)
+
+        official, explicit, six = draw(), draw(num_targets=4, placement="random"), draw(num_targets=6)
+        blocks = torch.Generator().manual_seed(0)
+        first = continued_cli.sample_masks.__globals__["block_masks"](16, blocks)[0]
+        self.assertTrue(torch.equal(official["targets"][:, 0], first))
+        for key in official:
+            self.assertTrue(torch.equal(official[key], explicit[key]))
+        self.assertEqual(tuple(six["targets"].shape), (6, 8, 256))
+        self.assertTrue(six["targets"].any(dim=2).all())
+        self.assertFalse((six["context"] & six["targets"].any(dim=0)).any())
+        self.assertLess(int(six["context"].sum()), int(official["context"].sum()))
+
 
 class ContinuedModelTests(unittest.TestCase):
     def test_only_the_tail_and_predictor_train_and_ema_moves_the_target(self):
@@ -180,6 +195,7 @@ class EndToEndTests(unittest.TestCase):
         class FakeWaterbirds:
             image_size, mean, std = 28, (0, 0, 0), (1, 1, 1)
             _input_array = names
+            metadata_array = torch.stack([a, y], dim=1)
 
             def __init__(self, folder):
                 pass
@@ -248,6 +264,15 @@ class EndToEndTests(unittest.TestCase):
                 self.assertEqual(dropped["config"]["inv_margin"], 0)
                 self.assertGreater(dropped["final"]["token_rank"], 1)
                 self.assertTrue(np.isfinite(dropped["history"][0]["train"]["inv_loss"]))
+
+                six = continued_cli.main(common + ["--epochs", "1", "--batch_size", "8", "--trainable_blocks", "1",
+                                                   "--inv_weight", "0", "--inv_mode", "drop", "--num_targets", "6",
+                                                   "--no-eval_start", "--stats_images", "16"])
+                six = json.loads(six.read_text())
+                self.assertEqual(six["arm"], "ijepa_vith14_in1k_r1_w0_drop_t6")
+                self.assertEqual(six["config"]["num_targets"], 6)
+                self.assertEqual(torch.load(six["checkpoint"], weights_only=False)["num_targets"], 6)
+                self.assertTrue(0 < six["history"][0]["train"]["context_share"] < 1)
             finally:
                 for module, name, value in originals:
                     setattr(module, name, value)

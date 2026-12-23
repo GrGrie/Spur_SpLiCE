@@ -10,6 +10,9 @@
 #   WEIGHT=3 sbatch scripts/ijepa_r1.sbatch --final_test              # stronger invariance
 #   sbatch scripts/ijepa_r1.sbatch --final_test --inv_teacher self    # teacher: the context encoder itself
 #   MODEL=ijepa_vith14_in22k sbatch scripts/ijepa_r1.sbatch --final_test
+#   WEIGHT=0 NUM_TARGETS=6 sbatch scripts/ijepa_r1.sbatch --final_test   # control with six I-JEPA target blocks
+#
+# NUM_TARGETS (official 4) and PLACEMENT (random|center_edge) set the target blocks.
 #
 # Then the full round-2 diagnostics on the trained model (path printed at the end of the log):
 #   sbatch scripts/ijepa_diagnostics_round2.sbatch --final_test --continued <continued.pt>
@@ -36,6 +39,8 @@ MODEL="${MODEL:-ijepa_vith14_in1k}"
 WEIGHT="${WEIGHT:-1}"
 # drop: remove the region's tokens through the attention mask (no seam); swap: paste another image's region.
 MODE="${MODE:-drop}"
+NUM_TARGETS="${NUM_TARGETS:-4}"
+PLACEMENT="${PLACEMENT:-random}"
 SEED="${SEED:-0}"
 STUDY="ijepa_r1"
 ATTEMPT_ID="job${SLURM_JOB_ID:-local}"
@@ -44,7 +49,8 @@ SEED_DIR="seed_$(printf '%02d' "${SEED}")"
 announce_results "outputs/seeds/${STUDY}/${SEED_DIR}/${MODEL}_r1_w${WEIGHT}*/${ATTEMPT_ID}/run.json" \
   "continued parameters: ${SPUR_SPLICE_SCRATCH_ROOT}/checkpoints/Spur_SpLiCE/${STUDY}/${SEED_DIR}/${MODEL}_r1_w${WEIGHT}*/${ATTEMPT_ID}/continued.pt" \
   "I-JEPA checkpoint: ${SPUR_SPLICE_SCRATCH_ROOT}/pretrained/ijepa/" \
-  "W&B: the run link printed by wandb below"
+  "W&B: the run link printed by wandb below" \
+  "NUM_TARGETS=${NUM_TARGETS} PLACEMENT=${PLACEMENT} WEIGHT=${WEIGHT} SEED=${SEED}"
 
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
 
@@ -53,6 +59,8 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader || true
   --data_folder "${DATA_FOLDER}" \
   --inv_weight "${WEIGHT}" \
   --inv_mode "${MODE}" \
+  --num_targets "${NUM_TARGETS}" \
+  --target_placement "${PLACEMENT}" \
   --seed "${SEED}" \
   --num_workers 4 \
   --study "${STUDY}" \

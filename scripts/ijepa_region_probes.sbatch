@@ -8,6 +8,7 @@
 #   sbatch scripts/ijepa_region_probes.sbatch --final_test                       # frozen official IN-1k
 #   CONTINUED=control sbatch scripts/ijepa_region_probes.sbatch --final_test     # continued pretraining, no labels
 #   CONTINUED=<continued.pt> sbatch scripts/ijepa_region_probes.sbatch --final_test
+#   RUN_JSON=<run.json> sbatch scripts/ijepa_region_probes.sbatch --final_test   # checkpoint named in a run.json
 #
 # CONTINUED=control is the continued-pretraining control of the R1 study (I-JEPA loss only, 20 epochs).
 # Further options after the script name go to cospro.cli.ijepa_region_probes.
@@ -38,6 +39,10 @@ EXTRA=()
 ARM="${MODEL}"
 if [[ "${CONTINUED}" == "control" ]]; then
   CONTINUED="${CONTROL}"
+elif [[ -z "${CONTINUED}" && -n "${RUN_JSON:-}" ]]; then
+  [[ -f "${RUN_JSON}" ]] || { echo "Missing run ${RUN_JSON}" >&2; exit 1; }
+  CONTINUED="$("${PYTHON_BIN}" -c 'import json,sys; print(json.load(open(sys.argv[1])).get("checkpoint") or "")' "${RUN_JSON}")"
+  [[ -n "${CONTINUED}" ]] || { echo "${RUN_JSON} names no checkpoint" >&2; exit 1; }
 fi
 if [[ -n "${CONTINUED}" ]]; then
   [[ -f "${CONTINUED}" ]] || { echo "Missing continued checkpoint ${CONTINUED}" >&2; exit 1; }

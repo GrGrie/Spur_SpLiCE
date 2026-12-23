@@ -531,12 +531,18 @@ def r1_label(config: dict) -> str:
 
 
 def r1_runs() -> dict[str, dict]:
-    """Newest R1 run per label (control, R1 swap, R1 drop, per weight); runs sort by job id."""
+    """Newest R1 run per label (control, R1 swap, R1 drop, per weight); runs sort by job id.
+
+    Only runs with the official four random target blocks count; the target-block runs share the study folder.
+    """
 
     runs: dict[str, dict] = {}
     for path in sorted(R1_RUNS.glob("*/*/run.json"), key=lambda path: path.parent.name):
         data = json.loads(path.read_text())
-        runs[r1_label(data["config"])] = data
+        config = data["config"]
+        if config.get("num_targets", 4) != 4 or config.get("target_placement", "random") != "random":
+            continue
+        runs[r1_label(config)] = data
     return dict(sorted(runs.items(), key=lambda item: (float(item[1]["config"]["inv_weight"]) > 0, item[0])))
 
 

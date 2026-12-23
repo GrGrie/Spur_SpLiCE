@@ -22,6 +22,10 @@ The terms of ``cospro.methods.object_aware`` combine freely with R1 and with eac
 
 ``scripts/submit_ijepa_regularizers.sh`` submits the comparison of these arms.
 
+``--num_targets`` and ``--target_placement`` change the I-JEPA target blocks (``cospro.methods.jepa_masking``);
+other values than the official four random blocks add ``_t<num_targets>`` (and ``_ce``) to the arm name.
+``scripts/submit_ijepa_target_blocks.sh`` submits the comparison with the four-block runs.
+
 Training reads the images of ``--train_split`` (default ``train``) and none of their labels. Before
 training (``--eval_start``), every ``--eval_every`` epochs and after the last epoch, the EMA target
 encoder is evaluated as in round 2 of the I-JEPA diagnostics: logistic probes trained on ``cb_train``
@@ -73,6 +77,7 @@ from cospro.evaluation.protocol import resolve_evaluation_split
 from cospro.methods.context_invariance import (
     DEFAULT_MARGIN, MODES, TEACHERS, ContinuedIJEPA, momentum_at, representation_stats, sample_masks,
 )
+from cospro.methods.jepa_masking import PLACEMENTS
 from cospro.methods.object_aware import (
     REPLACE_MODES, SCORE_TAGS, SCORES, derangement, foreground_mask, object_scores, object_weights, recombine, spread_loss,
     spread_reference,
@@ -108,6 +113,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--train_split", default="train", choices=TRAIN_SPLITS,
                         help="Images continued pretraining reads; their labels stay unused.")
     parser.add_argument("--final_test", action="store_true", help="Evaluate on test instead of val.")
+    # I-JEPA target blocks
+    parser.add_argument("--num_targets", type=int, default=4, help="Target blocks per image (official 4).")
+    parser.add_argument("--target_placement", default="random", choices=PLACEMENTS,
+                        help="random (official) or center_edge: one block on the centre, one on a border.")
     # R1
     parser.add_argument("--inv_weight", type=float, default=1.0, help="Weight of the invariance loss; 0 = control.")
     parser.add_argument("--inv_teacher", default="target", choices=TEACHERS,
@@ -174,6 +183,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.epochs < 1 or args.batch_size < 2 or args.eval_every < 1 or args.probe_draws < 1:
         parser.error("--epochs and --eval_every must be positive and --batch_size at least 2.")
+    if args.num_targets < (2 if args.target_placement == "center_edge" else 1):
+        parser.error("--num_targets must be at least 1 (2 with --target_placement center_edge).")
     if args.inv_weight < 0 or args.spread_weight < 0:
         parser.error("--inv_weight and --spread_weight must be non-negative.")
     if not 0 <= args.r3_prob <= 1 or not 0 < args.r3_fraction < 1:
@@ -192,11 +203,19 @@ def object_aware(args) -> bool:
             or args.r3_prob > 0)
 
 
+def blocks_tag(args) -> str:
+    """Arm-name suffix of the target blocks; empty for the official four random blocks."""
+
+    if args.num_targets == 4 and args.target_placement == "random":
+        return ""
+    return f"_t{args.num_targets}" + ("_ce" if args.target_placement == "center_edge" else "")
+
+
 def arm_name(args) -> str:
     teacher = "" if args.inv_teacher == "target" else f"_{args.inv_teacher}"
     if not object_aware(args):
         mode = "" if args.inv_mode == "swap" else f"_{args.inv_mode}"
-        return f"{args.model}_r1_w{args.inv_weight:g}{mode}{teacher}"
+        return f"{args.model}_r1_w{args.inv_weight:g}{mode}{teacher}{blocks_tag(args)}"
     parts = []
     if args.inv_weight > 0:
         direction = "rev" if args.inv_direction == "reverse" else ""
@@ -209,7 +228,7 @@ def arm_name(args) -> str:
     if args.r3_prob > 0:
         replace = "" if args.r3_replace == "shared" else f"{args.r3_replace}"
         parts.append(f"r3{SCORE_TAGS[args.r3_score]}{args.r3_prob:g}{replace}")
-    return "_".join([args.model, *parts])
+    return "_".join([args.model, *parts]) + blocks_tag(args)
 
 
 def seed_everything(seed: int) -> None:
@@ -375,12 +394,13 @@ def train_step_losses(model: ContinuedIJEPA, images: torch.Tensor, generator: to
     """
 
     batch = len(images)
-    masks = sample_masks(batch, model.grid, generator, args.inv_scale)
+    masks = sample_masks(batch, model.grid, generator, args.inv_scale, num_targets=args.num_targets,
+                         placement=args.target_placement)
     if receipt is not None and not receipt:
         receipt.update(batch_checksum=round(float(images.double().sum()), 3), mask_sha256=mask_hash(masks))
     mix_generator = generator if mix_generator is None else mix_generator
     partner = torch.roll(torch.arange(batch), 1)
-    logs: dict[str, float] = {}
+    logs: dict[str, float] = {"context_share": float(masks["context"].float().mean())}
     target_tokens = model.target_tokens(images)
     if args.r3_prob > 0:
         scores = object_scores(target_tokens, model.grid, args.r3_score)
@@ -562,6 +582,7 @@ def main(argv: list[str] | None = None) -> Path:
                     "inv_teacher": args.inv_teacher, "inv_mode": args.inv_mode, "epochs": args.epochs,
                     "inv_direction": args.inv_direction, "spread_weight": args.spread_weight,
                     "r2_score": args.r2_score, "r3_prob": args.r3_prob, "r3_replace": args.r3_replace,
+                    "num_targets": args.num_targets, "target_placement": args.target_placement,
                     "state": model.trained_state()},
                    checkpoint_path)
         print(f"[INFO] Saved continued parameters to {checkpoint_path}", flush=True)
