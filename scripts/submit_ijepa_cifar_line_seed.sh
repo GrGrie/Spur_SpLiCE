@@ -11,6 +11,12 @@
 # repository root. Prints the job IDs and result paths.
 #
 #   STUDY=ijepa_cifar_two_lines SEED=0 OVERLAYS="clean random spurious" bash scripts/submit_ijepa_cifar_line_seed.sh
+#
+# NUM_TARGETS (official 4) and PLACEMENT (random|center_edge) set the I-JEPA target blocks of every arm. Give
+# them their own STUDY:
+#
+#   NUM_TARGETS=6 STUDY=ijepa_cifar_two_lines_t6 SEED=0 OVERLAYS="clean random spurious" \
+#     bash scripts/submit_ijepa_cifar_line_seed.sh
 
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
@@ -20,6 +26,8 @@ MODE="${MODE:-full}"
 SEED="${SEED:-1}"
 MODEL="${MODEL:-ijepa_vith14_in1k}"
 OVERLAYS="${OVERLAYS:-random spurious}"
+NUM_TARGETS="${NUM_TARGETS:-4}"
+PLACEMENT="${PLACEMENT:-random}"
 case "${MODE}" in
   full)  STUDY="${STUDY:-ijepa_cifar_line_pair}"; TRAIN_TIME="04:00:00"; EVAL_TIME="05:00:00" ;;
   smoke) STUDY="${STUDY:-ijepa_cifar_line_pair_smoke}"; TRAIN_TIME="00:45:00"; EVAL_TIME="00:45:00" ;;
@@ -35,6 +43,7 @@ for overlay in ${OVERLAYS}; do
     *) echo "ERROR: overlay must be clean, spurious or random, got '${overlay}'" >&2; exit 2 ;;
   esac
   job=$(OVERLAY="${overlay}" MODE="${MODE}" SEED="${SEED}" MODEL="${MODEL}" STUDY="${STUDY}" \
+        NUM_TARGETS="${NUM_TARGETS}" PLACEMENT="${PLACEMENT}" \
         sbatch --parsable --time="${TRAIN_TIME}" --job-name="cifar-line-${overlay}-${MODE}-s${SEED}" \
         scripts/ijepa_cifar_line_train.sbatch)
   job="${job%%;*}"

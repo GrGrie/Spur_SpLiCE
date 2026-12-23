@@ -200,6 +200,26 @@ class TrainingTests(unittest.TestCase):
         self.assertFalse(c["labels_used_in_training"])
         self.assertEqual(c["training_batch_fields"], ["image_uint8", "position"])
 
+    def test_target_blocks_are_configurable_and_the_default_stays_official(self):
+        with tempfile.TemporaryDirectory() as directory, Sandbox(Path(directory)) as box:
+            official = box.train("spurious", "a")["record"]
+            explicit = box.train("spurious", "b", "--num_targets", "4", "--target_placement", "random")["record"]
+            with mock.patch.object(train_cli, "jepa_masks", side_effect=AssertionError("official masks used")), \
+                    mock.patch.object(train_cli, "batch_masks", wraps=train_cli.batch_masks) as drawn:
+                six = box.train("spurious", "c", "--num_targets", "6", "--target_placement", "center_edge")["record"]
+        self.assertEqual(official["recipe"]["masks"],
+                         "official I-JEPA collator (cospro.methods.cross_context.jepa_masks)")
+        self.assertEqual(official["recipe_sha256"], explicit["recipe_sha256"])
+        self.assertEqual(official["sequence_sha256"], explicit["sequence_sha256"])
+        self.assertEqual(drawn.call_args.kwargs, {"num_targets": 6, "placement": "center_edge"})
+        self.assertEqual(six["masks"]["num_targets"], 6)
+        self.assertNotEqual(six["recipe_sha256"], official["recipe_sha256"])
+        # Only the masks differ: the same images, crops and initialization as the official run.
+        for name in ("order", "views"):
+            self.assertEqual(six["sequence_sha256"][name], official["sequence_sha256"][name])
+        self.assertNotEqual(six["sequence_sha256"]["masks"], official["sequence_sha256"]["masks"])
+        self.assertEqual([k for k in six["recipe"] if six["recipe"][k] != official["recipe"][k]], ["masks"])
+
     def test_cuda_is_never_replaced_by_cpu(self):
         with mock.patch("torch.cuda.is_available", return_value=False), \
                 mock.patch("sys.stderr"), self.assertRaises(SystemExit):

@@ -11,7 +11,8 @@
 #   OVERLAY=clean MODE=smoke sbatch --time=00:45:00 scripts/ijepa_cifar_line_train.sbatch   # 20 steps
 #
 # Variables: OVERLAY (clean|spurious|random), MODE (full: 3000 steps with W&B; smoke: 20 steps into the
-# ijepa_cifar_line_pair_smoke study, no W&B), SEED. Further options go to the Python entry point.
+# ijepa_cifar_line_pair_smoke study, no W&B), SEED, NUM_TARGETS (I-JEPA target blocks, official 4), PLACEMENT
+# (random|center_edge). Further options go to the Python entry point.
 # The job fails rather than run on CPU.
 
 #SBATCH --job-name=cospro-cifar-line-train
@@ -34,6 +35,8 @@ MODEL="${MODEL:-ijepa_vith14_in1k}"
 OVERLAY="${OVERLAY:?set OVERLAY to clean, spurious or random}"
 MODE="${MODE:-full}"
 SEED="${SEED:-0}"
+NUM_TARGETS="${NUM_TARGETS:-4}"
+PLACEMENT="${PLACEMENT:-random}"
 ATTEMPT_ID="job${SLURM_JOB_ID:-local}"
 SEED_DIR="seed_$(printf '%02d' "${SEED}")"
 case "${OVERLAY}" in clean|spurious|random) ;; *) echo "ERROR: OVERLAY must be clean, spurious or random, got '${OVERLAY}'" >&2; exit 2 ;; esac
@@ -50,7 +53,7 @@ ARM="${MODEL}_cifar_${OVERLAY}"
 announce_results "outputs/seeds/${STUDY}/${SEED_DIR}/${ARM}/${ATTEMPT_ID}/run.json" \
   "checkpoint: ${SPUR_SPLICE_SCRATCH_ROOT}/checkpoints/Spur_SpLiCE/${STUDY}/${SEED_DIR}/${ARM}/${ATTEMPT_ID}/continued.pt" \
   "official I-JEPA checkpoint: ${SPUR_SPLICE_SCRATCH_ROOT}/pretrained/ijepa/" \
-  "MODE=${MODE} OVERLAY=${OVERLAY} SEED=${SEED}"
+  "MODE=${MODE} OVERLAY=${OVERLAY} SEED=${SEED} NUM_TARGETS=${NUM_TARGETS} PLACEMENT=${PLACEMENT}"
 
 nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
 "${PYTHON_BIN}" -c "import torch, sys; sys.exit(0 if torch.cuda.is_available() else 'ERROR: no CUDA device visible; refusing to train on CPU')"
@@ -60,6 +63,8 @@ nvidia-smi --query-gpu=name,memory.total --format=csv,noheader
   --model "${MODEL}" \
   --data_folder "${DATA_FOLDER}" \
   --seed "${SEED}" \
+  --num_targets "${NUM_TARGETS}" \
+  --target_placement "${PLACEMENT}" \
   --num_workers 4 \
   --study "${STUDY}" \
   --attempt_id "${ATTEMPT_ID}" \

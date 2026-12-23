@@ -20,6 +20,11 @@ see the same images in the same order with the same crops, flips and masks
 (``cospro.methods.cifar_line_pair``); run.json holds digests of the whole order, crop and mask sequence,
 and ``cospro.cli.ijepa_cifar_line_compare`` refuses a pair whose recipe or digests differ.
 
+``--num_targets`` and ``--target_placement`` change the I-JEPA target blocks (``cospro.methods.jepa_masking``).
+Blocks are a property of the training step, so the official checkpoint, pretrained with four, loads unchanged.
+The defaults draw the official masks and keep the recipe of earlier runs; other values enter the recipe, so
+arms with different masks never count as matched.
+
 Training is self-supervised: the loader yields the 32-pixel image and its position only; labels, line
 colours and groups never reach the loss, and nothing is selected on a labelled metric. The class labels
 serve only to record, offline, how often the training line colour equals the class colour. The first
@@ -56,12 +61,15 @@ from cospro.methods.cifar_line_pair import (
 )
 from cospro.methods.context_invariance import ContinuedIJEPA, momentum_at
 from cospro.methods.cross_context import cross_context_loss, jepa_masks
+from cospro.methods.jepa_masking import PLACEMENTS, batch_masks, mask_summary
 from cospro.methods.partial_finetune import warmup_cosine
 from cospro.models.ijepa import IJEPA_MODEL_NAMES, IJEPA_SPECS, build_ijepa_world_model
 from cospro.tracking.artifacts import atomic_write_json, run_directory, scratch_binary_directory, sha256_file
 
 SCHEMA = "ijepa-cifar-line-train-v1"
 TRAIN_SPLIT = "train"
+#: Steps whose masks enter the recorded mean context and target shares.
+MASK_SUMMARY_STEPS = 200
 #: Fields of the image batches the training step consumes; anything else is a bug.
 BATCH_FIELDS = ("image_uint8", "position")
 
@@ -82,6 +90,9 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--weight_decay", type=float, default=0.05)
     parser.add_argument("--ema", type=pair, default=(0.996, 1.0))
     parser.add_argument("--crop_scale", type=pair, default=(0.3, 1.0))
+    parser.add_argument("--num_targets", type=int, default=4, help="Target blocks per image (official 4).")
+    parser.add_argument("--target_placement", default="random", choices=PLACEMENTS,
+                        help="random (official) or center_edge: one block on the centre, one on a border.")
     parser.add_argument("--gradient_checkpointing", action=argparse.BooleanOptionalAction, default=True)
     # Records
     parser.add_argument("--signal_check_steps", type=int, default=50,
@@ -101,9 +112,21 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     args = parser.parse_args(argv)
     if args.steps < 1 or args.batch_size < 2 or not 0 <= args.warmup_steps < args.steps:
         parser.error("--steps must be positive, --batch_size at least 2 and --warmup_steps in [0, steps).")
+    if args.num_targets < (2 if args.target_placement == "center_edge" else 1):
+        parser.error("--num_targets must be at least 1 (2 with --target_placement center_edge).")
     if args.device.startswith("cuda") and not torch.cuda.is_available():
         parser.error("--device cuda but no GPU is visible; this run never falls back to CPU.")
     return args
+
+
+def official_masks(args) -> bool:
+    return args.num_targets == 4 and args.target_placement == "random"
+
+
+def draw_masks(args, batch: int, grid: int, generator: torch.Generator) -> dict[str, torch.Tensor]:
+    if official_masks(args):
+        return jepa_masks(batch, grid, generator)
+    return batch_masks(batch, grid, generator, num_targets=args.num_targets, placement=args.target_placement)
 
 
 def recipe(args, dataset_config: dict, train_ids: np.ndarray, init_fingerprint: str, size: int) -> dict:
@@ -118,7 +141,8 @@ def recipe(args, dataset_config: dict, train_ids: np.ndarray, init_fingerprint: 
         "weight_decay": args.weight_decay, "ema": list(args.ema), "crop_scale": list(args.crop_scale),
         "gradient_checkpointing": args.gradient_checkpointing, "image_size": size,
         "normalization": {"mean": list(IMAGENET_MEAN), "std": list(IMAGENET_STD)},
-        "masks": "official I-JEPA collator (cospro.methods.cross_context.jepa_masks)",
+        "masks": "official I-JEPA collator (cospro.methods.cross_context.jepa_masks)" if official_masks(args) else
+                 f"{args.num_targets} target blocks, {args.target_placement} placement (cospro.methods.jepa_masking)",
         "loss": "plain I-JEPA smooth-L1 (cospro.methods.cross_context.cross_context_loss, alpha 0)",
         "precision": "float16 autocast + GradScaler on CUDA",
         "generators": {"loader": "seed", "crops": f"seed + {CROP_SEED_OFFSET}", "masks": "seed"},
@@ -200,13 +224,16 @@ def main(argv: list[str] | None = None) -> Path:
         run = wandb.init(project=args.wandb_name, entity=args.entity,
                          config={key: value for key, value in vars(args).items() if key != "entity"}
                          | {"arm": arm, "recipe_sha256": recipe_sha256},
-                         name=f"{arm}_s{args.steps}_S{args.seed}",
-                         tags=[STUDY, args.study, "spur_cifar10", args.overlay, "label_free"])
+                         name=f"{arm}_s{args.steps}_S{args.seed}"
+                              + ("" if official_masks(args) else f"_t{args.num_targets}_{args.target_placement}"),
+                         tags=[STUDY, args.study, "spur_cifar10", args.overlay, "label_free",
+                               f"targets_{args.num_targets}", args.target_placement])
     if args.device.startswith("cuda"):
         torch.cuda.reset_peak_memory_stats()
 
     hashers = {name: hashlib.sha256() for name in ("order", "views", "masks")}
     receipts, trace = [], []
+    mask_shares: dict[str, list[float]] = {}
     line = {"images": 0, "line_rows_in_crop": 0}
     signal = {"images": 0, "input_differs_from_clean": 0, "differs_without_line_rows": 0,
               "line_rows_without_difference": 0}
@@ -222,7 +249,10 @@ def main(argv: list[str] | None = None) -> Path:
                 raise RuntimeError(f"training batch has {len(batch)} fields; expected {BATCH_FIELDS}")
             pixels, positions = batch
             views = sample_views(len(pixels), pixels.shape[-2], pixels.shape[-1], args.crop_scale, crop_generator)
-            masks = jepa_masks(len(pixels), model.grid, mask_generator)
+            masks = draw_masks(args, len(pixels), model.grid, mask_generator)
+            if step < MASK_SUMMARY_STEPS:
+                for key, value in mask_summary(masks).items():
+                    mask_shares.setdefault(key, []).append(value)
             hashers["order"].update(digest_array(positions).encode())
             hashers["views"].update(digest_array(views).encode())
             hashers["masks"].update(digest_array(masks["targets"], masks["context"]).encode())
@@ -301,6 +331,8 @@ def main(argv: list[str] | None = None) -> Path:
         "trainable_parameters": trainable,
         "sequence_sha256": {name: hasher.hexdigest() for name, hasher in hashers.items()},
         "receipts": receipts,
+        "masks": {"num_targets": args.num_targets, "placement": args.target_placement}
+                 | {key: round(float(np.mean(values)), 4) for key, values in mask_shares.items()},
         "line_in_model_input": line | {"share": round(line["line_rows_in_crop"] / max(1, line["images"]), 4)},
         "signal_check": signal | {"steps": min(args.signal_check_steps, step)},
         "training_batch_fields": list(BATCH_FIELDS),
